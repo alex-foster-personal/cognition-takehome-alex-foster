@@ -1,0 +1,280 @@
+@import "tailwindcss";
+
+/* ---------------------------------------------------------------------------
+ * Meridian design tokens.
+ *
+ * Patterned on published bank-grade internal-tool conventions (light mode,
+ * medium density, sharp corners, blue accent), per docs/design-brief.md. The
+ * token names are our own; no third-party design-system package is installed
+ * and no firm's marks appear anywhere in the app.
+ *
+ * `:root` below is the source of truth for the raw values; the `@theme inline`
+ * block maps them onto Tailwind's namespaces so `bg-surface-primary`,
+ * `text-content-secondary`, `font-mono`, `h-row` and friends resolve to the
+ * same variables. Never introduce a raw hex outside this file.
+ *
+ * S2d owns later changes to this file and to the shell.
+ * ------------------------------------------------------------------------ */
+
+:root {
+  /* Surfaces: the page is gray and the data surface is white. */
+  --surface-primary: #ffffff;
+  --surface-secondary: #f5f7f8;
+  --surface-tertiary: #faf8f2;
+  --surface-inert: #e2e4e5;
+
+  /* Ink. Primary is true black, deliberately, for grid legibility. */
+  --content-primary: #000000;
+  --content-secondary: #4c5157;
+  --content-accent: #005ea6;
+  --content-attention: #ba1729;
+  --content-visited: #491552;
+
+  /* Neutral ramp. */
+  --gray-100: #e6e9eb;
+  --gray-200: #d3d5d8;
+  --gray-300: #b1b5b9;
+  --gray-400: #91959a;
+  --gray-500: #72777d;
+  --gray-600: #5f646a;
+  --gray-700: #4c5157;
+  --gray-800: #3a3f44;
+  --gray-900: #292e33;
+
+  /* Accent ramp (blue). */
+  --accent-100: #eaf6ff;
+  --accent-200: #c7deff;
+  --accent-300: #9abdf5;
+  --accent-400: #669ce8;
+  --accent-500: #0078cf;
+  --accent-600: #005ea6;
+  --accent-700: #00457e;
+  --accent-800: #002d59;
+
+  /* Semantics: approve / reject / escalate / info / neutral.
+   * tint = weakest background, base = border, text = strong foreground. */
+  --positive-tint: #eaf5f2;
+  --positive-base: #00875d;
+  --positive-text: #006b48;
+  --negative-tint: #ffecea;
+  --negative-base: #e52135;
+  --negative-text: #ba1729;
+  --warning-tint: #ffecd9;
+  --warning-base: #c75300;
+  --warning-text: #9e4200;
+  --info-tint: #eaf6ff;
+  --info-base: #0078cf;
+  --info-text: #005ea6;
+  --neutral-tint: #e6e9eb;
+  --neutral-base: #72777d;
+  --neutral-text: #5f646a;
+
+  /* Selection and hover derive from the accent ramp. */
+  --selectable-hover: #eaf6ff;
+  --selectable-selected: #c7deff;
+
+  /* Separators are alpha black, never solid gray. */
+  --separator-primary: rgba(0, 0, 0, 0.4);
+  --separator-secondary: rgba(0, 0, 0, 0.3);
+  --separator-tertiary: rgba(0, 0, 0, 0.2);
+
+  /* Type. The per-subset families are emitted on <html> by next/font/local in
+   * app/layout.tsx (self-hosted woff2 in app/fonts/), each with its own
+   * unicode-range, so the chain below resolves per script. The trailing
+   * generics apply if a document renders outside that layout, and cover the
+   * scripts we do not ship a subset for (Arabic, Hebrew, CJK, Thai, Indic). */
+  --font-open-sans: var(--font-open-sans-latin), var(--font-open-sans-latin-ext),
+    var(--font-open-sans-greek), var(--font-open-sans-cyrillic);
+  --font-pt-mono: var(--font-pt-mono-latin), var(--font-pt-mono-latin-ext);
+  --font-sans: var(--font-open-sans), system-ui, sans-serif;
+  --font-serif: var(--font-open-sans), system-ui, sans-serif;
+  --font-mono: var(--font-pt-mono), ui-monospace, monospace;
+
+  --text-body: 12px;
+  --text-label: 11px;
+  --text-notation: 10px;
+  --text-h4: 12px;
+  --text-h3: 14px;
+  --text-h2: 18px;
+  --text-h1: 24px;
+  --leading-ui: 1.3;
+  --weight-body: 400;
+  --weight-strong: 600;
+
+  /* Density: 8px unit on a 4px grid. */
+  --space-25: 2px;
+  --space-50: 4px;
+  --space-75: 6px;
+  --space-100: 8px;
+  --space-150: 12px;
+  --space-200: 16px;
+  --space-300: 24px;
+  --space-400: 32px;
+
+  --size-base: 28px;
+  --size-icon: 12px;
+  --size-row: 36px; /* --size-base + --space-100; header and grid rows match. */
+
+  --focus-ring: 2px dotted var(--accent-700);
+}
+
+@theme inline {
+  --color-surface-primary: var(--surface-primary);
+  --color-surface-secondary: var(--surface-secondary);
+  --color-surface-tertiary: var(--surface-tertiary);
+  --color-surface-inert: var(--surface-inert);
+
+  --color-content-primary: var(--content-primary);
+  --color-content-secondary: var(--content-secondary);
+  --color-content-accent: var(--content-accent);
+  --color-content-attention: var(--content-attention);
+
+  --color-accent-100: var(--accent-100);
+  --color-accent-200: var(--accent-200);
+  --color-accent-300: var(--accent-300);
+  --color-accent-400: var(--accent-400);
+  --color-accent-500: var(--accent-500);
+  --color-accent-600: var(--accent-600);
+  --color-accent-700: var(--accent-700);
+  --color-accent-800: var(--accent-800);
+
+  --color-positive-tint: var(--positive-tint);
+  --color-positive-base: var(--positive-base);
+  --color-positive-text: var(--positive-text);
+  --color-negative-tint: var(--negative-tint);
+  --color-negative-base: var(--negative-base);
+  --color-negative-text: var(--negative-text);
+  --color-warning-tint: var(--warning-tint);
+  --color-warning-base: var(--warning-base);
+  --color-warning-text: var(--warning-text);
+  --color-info-tint: var(--info-tint);
+  --color-info-base: var(--info-base);
+  --color-info-text: var(--info-text);
+  --color-neutral-tint: var(--neutral-tint);
+  --color-neutral-base: var(--neutral-base);
+  --color-neutral-text: var(--neutral-text);
+
+  --color-selectable-hover: var(--selectable-hover);
+  --color-selectable-selected: var(--selectable-selected);
+
+  --color-separator-primary: var(--separator-primary);
+  --color-separator-secondary: var(--separator-secondary);
+  --color-separator-tertiary: var(--separator-tertiary);
+
+  --font-sans: var(--font-sans);
+  --font-serif: var(--font-serif);
+  --font-mono: var(--font-mono);
+
+  --text-body: var(--text-body);
+  --text-label: var(--text-label);
+  --text-notation: var(--text-notation);
+  --text-h1: var(--text-h1);
+  --text-h2: var(--text-h2);
+  --text-h3: var(--text-h3);
+  --text-h4: var(--text-h4);
+
+  --spacing-row: var(--size-row);
+  --spacing-icon: var(--size-icon);
+}
+
+@layer base {
+  /* Sharp corners everywhere. Only the shell avatar opts back in, via the
+   * .avatar-circle rule in @layer components. */
+  *,
+  *::before,
+  *::after {
+    border-radius: 0;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--leading-ui);
+  }
+
+  body {
+    background: var(--surface-secondary);
+    color: var(--content-primary);
+    font-size: var(--text-body);
+    font-weight: var(--weight-body);
+    line-height: var(--leading-ui);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-weight: var(--weight-strong);
+    line-height: var(--leading-ui);
+  }
+
+  h1 {
+    font-size: var(--text-h1);
+  }
+  h2 {
+    font-size: var(--text-h2);
+  }
+  h3 {
+    font-size: var(--text-h3);
+  }
+  h4 {
+    font-size: var(--text-h4);
+  }
+
+  a {
+    color: var(--content-accent);
+  }
+
+  /* Dotted focus ring on every interactive element. Do not replace it with a
+   * solid ring or a shadow glow. Note for verification: elements that animate
+   * with `transition-colors` also transition `outline-color`, so a focus
+   * screenshot taken mid-transition can read the wrong color - sample after
+   * the transition settles. */
+  :focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: 0;
+  }
+}
+
+@layer components {
+  .surface-panel {
+    background: var(--surface-primary);
+    border: 1px solid var(--separator-secondary);
+    padding: var(--space-200);
+  }
+
+  .label-text {
+    color: var(--content-secondary);
+    font-size: var(--text-label);
+    font-weight: var(--weight-strong);
+  }
+
+  /* Notation style: badges and footnotes. */
+  .notation {
+    font-family: var(--font-mono);
+    font-size: var(--text-notation);
+    font-weight: var(--weight-strong);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .action-text {
+    font-weight: var(--weight-strong);
+    letter-spacing: 0.6px;
+    text-align: center;
+    text-transform: uppercase;
+  }
+
+  .numeric {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  /* The one element allowed to opt out of the global radius reset. */
+  .avatar-circle,
+  .avatar-circle::before,
+  .avatar-circle::after {
+    border-radius: 9999px;
+  }
+}
