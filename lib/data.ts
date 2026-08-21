@@ -32,7 +32,6 @@ import {
   queryCase,
   queryCases,
   queryLatestDecision,
-  queryPossibleDuplicates,
   queryUsers,
   updateAssignment,
 } from "@/lib/backend-sqlite";
@@ -56,20 +55,15 @@ export interface CaseSort {
   direction: "asc" | "desc";
 }
 
+// The shape is exactly contracts/ui.contract.md section 6's. The local
+// possible-duplicate heuristic (`queryPossibleDuplicates` in
+// lib/backend-sqlite.ts) is deliberately NOT surfaced here: the duplicate
+// surface stays NOT-PLUMBED, so nothing may imply PARTYVIEW confirmed a match.
 export interface ApplicantContext {
   applicant: Applicant | null;
   /** Every case linked to the applicant, newest first. See ODDITIES: one
    * applicant has 40 of them, so this is a list, never a singular. */
   cases: KycCase[];
-  /**
-   * Additive over the frozen shape (contracts/ui.contract.md section 5), so
-   * callers written against `{ applicant, cases }` are unaffected: other
-   * applicant records carrying the same name. This is a LOCAL heuristic over
-   * this database, not an identity match from an upstream system, and the UI
-   * must label it "possible duplicate" rather than imply PARTYVIEW confirmed
-   * it (contracts/external-systems.contract.md).
-   */
-  possibleDuplicates?: Applicant[];
 }
 
 export interface AuditFilters {
@@ -186,12 +180,11 @@ export async function getLatestDecision(caseId: string): Promise<Decision | null
 /** The applicant plus every case linked to them, newest first. */
 export async function getApplicantContext(applicantId: string): Promise<ApplicantContext> {
   const conn = getConnection();
-  const [applicant, cases, possibleDuplicates] = await Promise.all([
+  const [applicant, cases] = await Promise.all([
     queryApplicant(conn, applicantId),
     queryApplicantCases(conn, applicantId),
-    queryPossibleDuplicates(conn, applicantId),
   ]);
-  return { applicant, cases, possibleDuplicates };
+  return { applicant, cases };
 }
 
 /** Audit history, always ascending by `createdAt` (criterion 10). */
