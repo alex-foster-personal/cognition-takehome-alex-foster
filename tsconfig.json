@@ -31,12 +31,5 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts"
   ],
-  "exclude": [
-    "node_modules",
-    // TODO S2a: tests/setup/global-setup.ts imports seed/seed.ts and
-    // drizzle.config.test.ts, neither of which exists until S2a lands. Remove
-    // this exclusion in the same PR that adds them, together with the
-    // matching TODO S2a block in vitest.config.mts.
-    "tests/setup"
-  ]
+  "exclude": ["node_modules"]
 }

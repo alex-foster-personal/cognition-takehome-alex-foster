@@ -3,7 +3,7 @@
 // through CommonJS, and vitest's own ESM-only dependency graph then fails on
 // `require()` of an ES module. `.mts` forces the ESM loader.
 //
-// FROZEN after S1 except for the marked TODO S2a block below, which S2a owns.
+// FROZEN after S1 except for the globalSetup line below, which S2a owns.
 
 import path from "node:path";
 import { defineConfig } from "vitest/config";
@@ -18,19 +18,8 @@ export default defineConfig({
     include: ["tests/**/*.test.ts"],
     environment: "node",
 
-    // ---- TODO S2a: activate the seeded acceptance-oracle database ----------
-    // tests/setup/global-setup.ts builds the pristine 1,200-case SQLite
-    // database, but it imports `seed/seed.ts`, which does not exist until S2a
-    // lands. It stays commented out until then: with the in-memory reference
-    // backend registered in contracts/harness-resolver.ts the oracle needs no
-    // database at all, and wiring a setup file that throws on a missing import
-    // would break the clean-main baseline for every other lane.
-    //
-    // S2a: uncomment the line below in the same PR that adds seed/seed.ts,
-    // seed/reset.ts, and drizzle.config.test.ts. Nothing else in this file
-    // changes.
-    //
-    // globalSetup: ["./tests/setup/global-setup.ts"],
-    // ---- end TODO S2a ------------------------------------------------------
+    // Builds the pristine, deterministically-seeded 1,200-case SQLite
+    // database once per run (seed/seed.ts + drizzle.config.test.ts).
+    globalSetup: ["./tests/setup/global-setup.ts"],
   },
 });

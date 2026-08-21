@@ -3,8 +3,6 @@
 // acceptance oracle hands each test file its own throwaway copy of the
 // pristine database (contracts/harness-resolver.ts), and a singleton would
 // pin every caller to whichever file happened to be opened first.
-//
-// Ownership: S2a owns this file after S1 merges.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -27,5 +25,10 @@ export function createDbConnection(dbPath: string = DB_PATH): DbConnection {
   const sqlite = new Database(dbPath);
   sqlite.pragma("journal_mode = WAL");
   sqlite.pragma("foreign_keys = ON");
+  // Vitest runs test files in parallel workers against copies of the same
+  // database, and `next dev` renders concurrently: without a busy timeout a
+  // writer that meets a held lock fails immediately with SQLITE_BUSY instead
+  // of waiting the few milliseconds the other writer needs.
+  sqlite.pragma("busy_timeout = 5000");
   return { db: drizzle(sqlite, { schema }), sqlite };
 }
