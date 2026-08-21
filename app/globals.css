@@ -78,9 +78,14 @@
   --separator-secondary: rgba(0, 0, 0, 0.3);
   --separator-tertiary: rgba(0, 0, 0, 0.2);
 
-  /* Type. --font-open-sans / --font-pt-mono are emitted on <html> by
-   * next/font/local in app/layout.tsx (self-hosted woff2 in app/fonts/); the
-   * fallbacks apply if a document renders outside that layout. */
+  /* Type. The per-subset families are emitted on <html> by next/font/local in
+   * app/layout.tsx (self-hosted woff2 in app/fonts/), each with its own
+   * unicode-range, so the chain below resolves per script. The trailing
+   * generics apply if a document renders outside that layout, and cover the
+   * scripts we do not ship a subset for (Arabic, Hebrew, CJK, Thai, Indic). */
+  --font-open-sans: var(--font-open-sans-latin), var(--font-open-sans-latin-ext),
+    var(--font-open-sans-greek), var(--font-open-sans-cyrillic);
+  --font-pt-mono: var(--font-pt-mono-latin), var(--font-pt-mono-latin-ext);
   --font-sans: var(--font-open-sans), system-ui, sans-serif;
   --font-serif: var(--font-open-sans), system-ui, sans-serif;
   --font-mono: var(--font-pt-mono), ui-monospace, monospace;
