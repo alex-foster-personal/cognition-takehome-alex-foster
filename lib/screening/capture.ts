@@ -12,12 +12,18 @@
 // The container itself runs on a remote host (prompt R2); this tool only needs
 // a reachable base URL, e.g. an SSH port-forward to that host.
 
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { readFile, mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import { LIVE_FLAG, resolveScreeningConfig } from "./config";
 import { FIXTURE_DIR, fixtureKey, type CaptureEnvelope } from "./fixtures";
 import { fetchRawSearch } from "./watchman-client";
+
+/** Stable, collision-resistant discriminator derived from the replay key. */
+function digest(name: string): string {
+  return createHash("sha256").update(fixtureKey(name)).digest("hex").slice(0, 8);
+}
 
 function slug(name: string): string {
   const ascii = name
@@ -26,9 +32,33 @@ function slug(name: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
-  // Non-Latin names slugify to nothing; a stable hash keeps the filename
-  // unique without transliterating a name into something it is not.
-  return ascii === "" ? `name-${Buffer.from(fixtureKey(name)).toString("hex").slice(0, 16)}` : ascii;
+  // Non-Latin names slugify to nothing; a hash keeps the filename unique
+  // without transliterating a name into something it is not.
+  return ascii === "" ? `name-${digest(name)}` : ascii;
+}
+
+async function queryNameOf(file: string): Promise<string | null> {
+  try {
+    const parsed: unknown = JSON.parse(await readFile(file, "utf8"));
+    const queryName = (parsed as { queryName?: unknown }).queryName;
+    return typeof queryName === "string" ? queryName : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Filename for a capture. The slug is lossy where the replay key is not -
+ * "Anne-Marie" and "Anne Marie" are two people to `fixtureKey` but one slug -
+ * so a slug already taken by a different party gets a hash suffix rather than
+ * overwriting them. Silently clobbering a capture would screen that party as
+ * `not_run`: a sanctions check reported as never run because of a filename.
+ */
+export async function fixtureFile(name: string, dir: string = FIXTURE_DIR): Promise<string> {
+  const preferred = path.join(dir, `${slug(name)}.json`);
+  const occupant = await queryNameOf(preferred);
+  if (occupant === null || fixtureKey(occupant) === fixtureKey(name)) return preferred;
+  return path.join(dir, `${slug(name)}-${digest(name)}.json`);
 }
 
 export async function captureName(name: string, provenance: string): Promise<string> {
@@ -54,11 +84,11 @@ export async function captureName(name: string, provenance: string): Promise<str
   };
 
   await mkdir(FIXTURE_DIR, { recursive: true });
-  const file = path.join(FIXTURE_DIR, `${slug(name)}.json`);
+  const file = await fixtureFile(name);
   await writeFile(file, `${JSON.stringify(envelope, null, 2)}\n`, "utf8");
   // The placeholder this capture replaces keys to the same name; leaving it on
   // disk would mean two envelopes for one party.
-  await rm(path.join(FIXTURE_DIR, `${slug(name)}.unverified.json`), { force: true });
+  await rm(file.replace(/\.json$/, ".unverified.json"), { force: true });
   return file;
 }
 

@@ -21,6 +21,7 @@ import {
   LIVE_FLAG,
   resolveScreeningConfig,
 } from "@/lib/screening/config";
+import { fixtureFile } from "@/lib/screening/capture";
 import {
   clearFixtureCache,
   findFixture,
@@ -243,6 +244,31 @@ describe("fixture replay", () => {
     expect(loaded?.parsed.entities).toHaveLength(1);
     // A second directory is not served the first directory's cache.
     expect(await findFixture("Ada Example")).toBeNull();
+
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  it("never lets one party's capture overwrite another's", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "watchman-capture-"));
+    // Distinct people to fixtureKey, one slug: punctuation survives the replay
+    // key and does not survive the filename.
+    const first = await fixtureFile("Anne-Marie Dupont", dir);
+    await writeFile(
+      first,
+      JSON.stringify({
+        queryName: "Anne-Marie Dupont",
+        capturedAt: "2026-08-21T00:00:00.000Z",
+        verified: true,
+        provenance: "live capture",
+        request: { url: "http://watchman/v2/search" },
+        response: { entities: null },
+      }),
+    );
+
+    const second = await fixtureFile("Anne Marie Dupont", dir);
+    expect(second).not.toBe(first);
+    // Re-capturing the same party still lands on its own file, not a new one.
+    expect(await fixtureFile("Anne-Marie  DUPONT", dir)).toBe(first);
 
     await rm(dir, { recursive: true, force: true });
   });
