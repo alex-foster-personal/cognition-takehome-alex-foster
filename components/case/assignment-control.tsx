@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState } from "react";
 import { assignCaseAction } from "@/app/actions";
 import { IDLE_RESULT } from "@/components/case/form-state";
 import type { User } from "@/lib/data";
@@ -20,10 +20,6 @@ export function AssignmentControl({
   users,
   blockedReason,
 }: AssignmentControlProps) {
-  // Controlled, because Next resets an uncontrolled form after the action
-  // resolves: the select would snap back to "Unassigned" while the case was
-  // in fact assigned, and the next Update would submit that empty value.
-  const [selected, setSelected] = useState(assignedTo ?? "");
   const [result, formAction, pending] = useActionState(assignCaseAction, IDLE_RESULT);
   const disabled = blockedReason !== null || pending;
 
@@ -33,10 +29,16 @@ export function AssignmentControl({
       <fieldset disabled={disabled} className="flex items-end gap-[var(--space-100)] disabled:opacity-50">
         <label className="flex flex-col gap-[var(--space-50)]">
           <span className="label-text">Assigned to</span>
+          {/*
+            Keyed on the committed assignee: React re-applies the pre-submit
+            value when the action resolves, so without a remount the control
+            keeps offering a value the case no longer holds and the next
+            Update writes it back.
+          */}
           <select
+            key={assignedTo ?? ""}
             name="assignedTo"
-            value={selected}
-            onChange={(event) => setSelected(event.target.value)}
+            defaultValue={assignedTo ?? ""}
             className="h-[var(--size-base)] border border-[var(--separator-secondary)] bg-surface-primary px-[var(--space-100)] text-body"
           >
             <option value="">Unassigned</option>

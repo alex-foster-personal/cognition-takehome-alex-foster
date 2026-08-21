@@ -67,7 +67,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
         : null;
 
   return (
-    <main className="flex flex-col gap-[var(--space-150)] p-[var(--space-200)]">
+    <div className="flex flex-col gap-[var(--space-150)] p-[var(--space-200)]">
       <header className="surface-panel flex flex-wrap items-start justify-between gap-[var(--space-200)]">
         <div className="flex flex-col gap-[var(--space-100)]">
           <div className="flex items-center gap-[var(--space-100)]">
@@ -221,6 +221,6 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
           </Section>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

@@ -2,7 +2,7 @@ import Link from "next/link";
 
 export default function CaseNotFound() {
   return (
-    <main className="mx-auto flex max-w-[560px] flex-col gap-[var(--space-150)] p-[var(--space-300)]">
+    <div className="mx-auto flex max-w-[560px] flex-col gap-[var(--space-150)] p-[var(--space-300)]">
       <div className="surface-panel flex flex-col gap-[var(--space-100)]">
         <span className="notation text-content-secondary">HTTP 404</span>
         <h1>Case not found</h1>
@@ -13,6 +13,6 @@ export default function CaseNotFound() {
           Back to queue
         </Link>
       </div>
-    </main>
+    </div>
   );
 }
