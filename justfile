@@ -41,7 +41,7 @@ test-acceptance:
 db-push:
     npm run db:push
 
-# Seed the database. Owned by the data lane; fails loudly until seed/reset.ts exists.
+# Seed the database: 1,200 cases, deterministic, fails loudly on any drift.
 db-seed:
     npm run db:seed
 
