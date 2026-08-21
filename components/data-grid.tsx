@@ -113,7 +113,10 @@ export function DataGrid<Row>({
                 aria-selected={isSelected || undefined}
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
                 className={[
-                  tone ? ROW_TONE_CLASSES[tone] : "",
+                  // Selection outranks the tone tint: two background utilities
+                  // on one row resolve by stylesheet order, not by intent, so
+                  // the tone class is dropped while the row is selected.
+                  tone && !isSelected ? ROW_TONE_CLASSES[tone] : "",
                   isSelected
                     ? "bg-selectable-selected border-y border-y-[var(--accent-500)]"
                     : "hover:bg-selectable-hover",

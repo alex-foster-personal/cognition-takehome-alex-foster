@@ -96,6 +96,9 @@ export interface DataGridProps<Row> {
   so figures line up in PT Mono.
 - `emptyMessage` renders instead of an empty body. A grid never renders zero
   rows silently.
+- Selection outranks `rowTone`: a selected row shows the selection blue and the
+  accent top/bottom border, never the tone tint. Lanes must not re-add a tone
+  background on a selected row.
 
 `components/badge.tsx` exposes `Badge({ tone, emphasis?, children })` with
 `Tone = "positive" | "negative" | "warning" | "info" | "neutral"`. Default
