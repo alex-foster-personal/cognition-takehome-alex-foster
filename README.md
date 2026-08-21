@@ -128,5 +128,6 @@ Container assets, stated exactly: the image build and one first boot were exerci
 Not verified, and listed for the integration lane rather than assumed:
 
 - Container restart persistence, the skip-seed-when-already-initialised branch, and the reseed-after-`down -v` behaviour. The volume configuration is stated above; none of the three has been executed end to end.
+- The container serving a request at all. The one boot that ran stopped at the `TODO S2a` seed failure before `exec node server.js`, so the standalone server start, the overlay of the standalone `node_modules` and `package.json` by the full dependency tree, and `.next/static` resolution behind the server are all unexercised. The first boot after the data lane merges is the test of this, and it belongs to whoever has an authorised Docker host.
 - Every claim about a product route, since none of them are on this branch. The route map is the frozen contract, not an observation.
 - Every id in `seed/ODDITIES.md`, for the reason given in the stale-id check.
