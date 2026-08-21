@@ -60,7 +60,9 @@ export default async function QueuePage({
   const isFiltered = total !== grandTotal;
 
   return (
-    <main className="flex flex-col gap-[var(--space-200)] p-[var(--space-300)]">
+    // The shell owns the single <main> landmark, so this page contributes a
+    // plain wrapper rather than nesting a second one.
+    <div className="flex flex-col gap-[var(--space-200)] p-[var(--space-300)]">
       <header className="flex items-end justify-between gap-[var(--space-200)]">
         <div>
           <h1>Case queue</h1>
@@ -104,6 +106,6 @@ export default async function QueuePage({
           pageCount={pageCount}
         />
       </section>
-    </main>
+    </div>
   );
 }
