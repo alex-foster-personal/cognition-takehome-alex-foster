@@ -1,0 +1,612 @@
+{
+  "queryName": "Nicolas Maduro Moros",
+  "capturedAt": "2026-08-21T14:18:17.402Z",
+  "verified": true,
+  "provenance": "live capture from self-hosted Moov Watchman v0.66.0 (OFAC SDN only, 19,249 entities, 12h refresh) at https://agentbox.tailecfcca.ts.net",
+  "request": {
+    "url": "https://agentbox.tailecfcca.ts.net/v2/search?type=person&name=Nicolas+Maduro+Moros&limit=10"
+  },
+  "response": {
+    "query": {
+      "name": "Nicolas Maduro Moros",
+      "entityType": "person",
+      "sourceList": "api-request",
+      "sourceID": "",
+      "person": {
+        "name": "Nicolas Maduro Moros",
+        "altNames": null,
+        "gender": "unknown",
+        "birthDate": null,
+        "placeOfBirth": "",
+        "deathDate": null,
+        "titles": null,
+        "governmentIDs": null
+      },
+      "business": null,
+      "organization": null,
+      "aircraft": null,
+      "vessel": null,
+      "contact": {
+        "emailAddresses": null,
+        "phoneNumbers": null,
+        "faxNumbers": null,
+        "websites": null
+      },
+      "addresses": [],
+      "cryptoAddresses": null,
+      "affiliations": null,
+      "sanctionsInfo": null,
+      "historicalInfo": null,
+      "sourceData": null
+    },
+    "entities": [
+      {
+        "name": "Nicolas MADURO MOROS",
+        "entityType": "person",
+        "sourceList": "us_ofac",
+        "sourceID": "22790",
+        "person": {
+          "name": "Nicolas MADURO MOROS",
+          "altNames": null,
+          "gender": "male",
+          "birthDate": "1962-11-23T00:00:00Z",
+          "placeOfBirth": "",
+          "deathDate": null,
+          "titles": [
+            "President of the Bolivarian Republic of Venezuela"
+          ],
+          "governmentIDs": [
+            {
+              "name": "Cedula",
+              "type": "cedula",
+              "country": "Venezuela",
+              "identifier": "5892464"
+            }
+          ]
+        },
+        "business": null,
+        "organization": null,
+        "aircraft": null,
+        "vessel": null,
+        "contact": {
+          "emailAddresses": null,
+          "phoneNumbers": null,
+          "faxNumbers": null,
+          "websites": null
+        },
+        "addresses": null,
+        "cryptoAddresses": null,
+        "affiliations": null,
+        "sanctionsInfo": null,
+        "historicalInfo": null,
+        "sourceData": {
+          "entityID": "22790",
+          "sdnName": "MADURO MOROS, Nicolas",
+          "sdnType": "individual",
+          "program": [
+            "VENEZUELA",
+            "IRAN-CON-ARMS-EO"
+          ],
+          "title": "President of the Bolivarian Republic of Venezuela",
+          "callSign": "",
+          "vesselType": "",
+          "tonnage": "",
+          "grossRegisteredTonnage": "",
+          "vesselFlag": "",
+          "vesselOwner": "",
+          "remarks": "DOB 23 Nov 1962; POB Caracas, Venezuela; citizen Venezuela; Gender Male; Cedula No. 5892464 (Venezuela); President of the Bolivarian Republic of Venezuela."
+        },
+        "match": 0.8122499999999999
+      },
+      {
+        "name": "Nicolas Ernesto MADURO GUERRA",
+        "entityType": "person",
+        "sourceList": "us_ofac",
+        "sourceID": "26946",
+        "person": {
+          "name": "Nicolas Ernesto MADURO GUERRA",
+          "altNames": null,
+          "gender": "male",
+          "birthDate": "1990-06-21T00:00:00Z",
+          "placeOfBirth": "",
+          "deathDate": null,
+          "titles": null,
+          "governmentIDs": [
+            {
+              "name": "Cedula",
+              "type": "cedula",
+              "country": "Venezuela",
+              "identifier": "19398759"
+            }
+          ]
+        },
+        "business": null,
+        "organization": null,
+        "aircraft": null,
+        "vessel": null,
+        "contact": {
+          "emailAddresses": null,
+          "phoneNumbers": null,
+          "faxNumbers": null,
+          "websites": null
+        },
+        "addresses": null,
+        "cryptoAddresses": null,
+        "affiliations": null,
+        "sanctionsInfo": null,
+        "historicalInfo": null,
+        "sourceData": {
+          "entityID": "26946",
+          "sdnName": "MADURO GUERRA, Nicolas Ernesto",
+          "sdnType": "individual",
+          "program": [
+            "VENEZUELA"
+          ],
+          "title": "",
+          "callSign": "",
+          "vesselType": "",
+          "tonnage": "",
+          "grossRegisteredTonnage": "",
+          "vesselFlag": "",
+          "vesselOwner": "",
+          "remarks": "DOB 21 Jun 1990; Gender Male; Cedula No. 19398759 (Venezuela)."
+        },
+        "match": 0.5041190322580645
+      },
+      {
+        "name": "Carlos Antonio MORENO TUBERQUIA",
+        "entityType": "person",
+        "sourceList": "us_ofac",
+        "sourceID": "16409",
+        "person": {
+          "name": "Carlos Antonio MORENO TUBERQUIA",
+          "altNames": [
+            "NICOLAS"
+          ],
+          "gender": "",
+          "birthDate": "1977-04-30T00:00:00Z",
+          "placeOfBirth": "",
+          "deathDate": null,
+          "titles": null,
+          "governmentIDs": [
+            {
+              "name": "Cedula",
+              "type": "cedula",
+              "country": "Colombia",
+              "identifier": "11002975"
+            }
+          ]
+        },
+        "business": null,
+        "organization": null,
+        "aircraft": null,
+        "vessel": null,
+        "contact": {
+          "emailAddresses": null,
+          "phoneNumbers": null,
+          "faxNumbers": null,
+          "websites": null
+        },
+        "addresses": null,
+        "cryptoAddresses": null,
+        "affiliations": null,
+        "sanctionsInfo": null,
+        "historicalInfo": null,
+        "sourceData": {
+          "entityID": "16409",
+          "sdnName": "MORENO TUBERQUIA, Carlos Antonio",
+          "sdnType": "individual",
+          "program": [
+            "SDNTK"
+          ],
+          "title": "",
+          "callSign": "",
+          "vesselType": "",
+          "tonnage": "",
+          "grossRegisteredTonnage": "",
+          "vesselFlag": "",
+          "vesselOwner": "",
+          "remarks": "DOB 30 Apr 1977; POB Monteria, Cordoba, Colombia; citizen Colombia; Cedula No. 11002975 (Colombia); a.k.a. 'NICOLAS'."
+        },
+        "match": 0.32558400000000004
+      },
+      {
+        "name": "Jamil MUKULU",
+        "entityType": "person",
+        "sourceList": "us_ofac",
+        "sourceID": "12915",
+        "person": {
+          "name": "Jamil MUKULU",
+          "altNames": [
+            "David KYAGULANYI",
+            "Musezi TALENGELANIMIRO",
+            "Mzee TUTU",
+            "TALENGELANIMIRO",
+            "Abdullah JUNJU",
+            "Alilabaki KYAGULANYI",
+            "Hussein MUHAMMAD",
+            "Nicolas LUUMU",
+            "Steven ALIRABAKI"
+          ],
+          "gender": "",
+          "birthDate": "1965-01-01T00:00:00Z",
+          "placeOfBirth": "",
+          "deathDate": null,
+          "titles": [
+            "Head of the Allied Democratic Forces; Commander, Allied Democratic Forces"
+          ],
+          "governmentIDs": null
+        },
+        "business": null,
+        "organization": null,
+        "aircraft": null,
+        "vessel": null,
+        "contact": {
+          "emailAddresses": null,
+          "phoneNumbers": null,
+          "faxNumbers": null,
+          "websites": null
+        },
+        "addresses": null,
+        "cryptoAddresses": null,
+        "affiliations": null,
+        "sanctionsInfo": null,
+        "historicalInfo": null,
+        "sourceData": {
+          "entityID": "12915",
+          "sdnName": "MUKULU, Jamil",
+          "sdnType": "individual",
+          "program": [
+            "DRCONGO"
+          ],
+          "title": "Head of the Allied Democratic Forces; Commander, Allied Democratic Forces",
+          "callSign": "",
+          "vesselType": "",
+          "tonnage": "",
+          "grossRegisteredTonnage": "",
+          "vesselFlag": "",
+          "vesselOwner": "",
+          "remarks": "DOB 1965; alt. DOB 01 Jan 1964; POB Kayunga, Uganda; alt. POB Ntoke Village, Ntenjeru Sub County, Kayunga District, Uganda; nationality Uganda; Head of the Allied Democratic Forces; Commander, Allied Democratic Forces."
+        },
+        "match": 0.305235
+      },
+      {
+        "name": "Nicolas Yann GUILLOU",
+        "entityType": "person",
+        "sourceList": "us_ofac",
+        "sourceID": "54211",
+        "person": {
+          "name": "Nicolas Yann GUILLOU",
+          "altNames": null,
+          "gender": "male",
+          "birthDate": "1975-08-13T00:00:00Z",
+          "placeOfBirth": "",
+          "deathDate": null,
+          "titles": null,
+          "governmentIDs": null
+        },
+        "business": null,
+        "organization": null,
+        "aircraft": null,
+        "vessel": null,
+        "contact": {
+          "emailAddresses": null,
+          "phoneNumbers": null,
+          "faxNumbers": null,
+          "websites": null
+        },
+        "addresses": null,
+        "cryptoAddresses": null,
+        "affiliations": null,
+        "sanctionsInfo": null,
+        "historicalInfo": null,
+        "sourceData": {
+          "entityID": "54211",
+          "sdnName": "GUILLOU, Nicolas Yann",
+          "sdnType": "individual",
+          "program": [
+            "ICC-EO14203"
+          ],
+          "title": "",
+          "callSign": "",
+          "vesselType": "",
+          "tonnage": "",
+          "grossRegisteredTonnage": "",
+          "vesselFlag": "",
+          "vesselOwner": "",
+          "remarks": "DOB 13 Aug 1975; POB Vannes, France; nationality France; Gender Male."
+        },
+        "match": 0.29573879999999997
+      },
+      {
+        "name": "Nicolas SIERRA SANTANA",
+        "entityType": "person",
+        "sourceList": "us_ofac",
+        "sourceID": "52437",
+        "person": {
+          "name": "Nicolas SIERRA SANTANA",
+          "altNames": [
+            "El Gordo",
+            "El Coruco"
+          ],
+          "gender": "male",
+          "birthDate": "1977-09-10T00:00:00Z",
+          "placeOfBirth": "",
+          "deathDate": null,
+          "titles": null,
+          "governmentIDs": [
+            {
+              "name": "C.U.R.P.",
+              "type": "curp",
+              "country": "Mexico",
+              "identifier": "SISN770910HMNRNC09"
+            }
+          ]
+        },
+        "business": null,
+        "organization": null,
+        "aircraft": null,
+        "vessel": null,
+        "contact": {
+          "emailAddresses": null,
+          "phoneNumbers": null,
+          "faxNumbers": null,
+          "websites": null
+        },
+        "addresses": null,
+        "cryptoAddresses": null,
+        "affiliations": [
+          {
+            "entityName": "LOS VIAGRAS",
+            "type": "Linked To"
+          }
+        ],
+        "sanctionsInfo": null,
+        "historicalInfo": null,
+        "sourceData": {
+          "entityID": "52437",
+          "sdnName": "SIERRA SANTANA, Nicolas",
+          "sdnType": "individual",
+          "program": [
+            "ILLICIT-DRUGS-EO14059"
+          ],
+          "title": "",
+          "callSign": "",
+          "vesselType": "",
+          "tonnage": "",
+          "grossRegisteredTonnage": "",
+          "vesselFlag": "",
+          "vesselOwner": "",
+          "remarks": "DOB 10 Sep 1977; POB Michoacan, Mexico; nationality Mexico; Gender Male; C.U.R.P. SISN770910HMNRNC09 (Mexico); a.k.a. 'El Gordo'; a.k.a. 'El Coruco'; Linked To: LOS VIAGRAS."
+        },
+        "match": 0.29383956
+      },
+      {
+        "name": "David Nicolas RUBIO GONZALEZ",
+        "entityType": "person",
+        "sourceList": "us_ofac",
+        "sourceID": "27247",
+        "person": {
+          "name": "David Nicolas RUBIO GONZALEZ",
+          "altNames": null,
+          "gender": "male",
+          "birthDate": "1987-04-14T00:00:00Z",
+          "placeOfBirth": "",
+          "deathDate": null,
+          "titles": null,
+          "governmentIDs": [
+            {
+              "name": "Cedula",
+              "type": "cedula",
+              "country": "Colombia",
+              "identifier": "1015399085"
+            },
+            {
+              "name": "Passport",
+              "type": "passport",
+              "country": "Colombia",
+              "identifier": "PE098803"
+            }
+          ]
+        },
+        "business": null,
+        "organization": null,
+        "aircraft": null,
+        "vessel": null,
+        "contact": {
+          "emailAddresses": null,
+          "phoneNumbers": null,
+          "faxNumbers": null,
+          "websites": null
+        },
+        "addresses": null,
+        "cryptoAddresses": null,
+        "affiliations": null,
+        "sanctionsInfo": null,
+        "historicalInfo": null,
+        "sourceData": {
+          "entityID": "27247",
+          "sdnName": "RUBIO GONZALEZ, David Nicolas",
+          "sdnType": "individual",
+          "program": [
+            "VENEZUELA-EO13850"
+          ],
+          "title": "",
+          "callSign": "",
+          "vesselType": "",
+          "tonnage": "",
+          "grossRegisteredTonnage": "",
+          "vesselFlag": "",
+          "vesselOwner": "",
+          "remarks": "DOB 14 Apr 1987; nationality Colombia; Gender Male; Cedula No. 1015399085 (Colombia); Passport PE098803 (Colombia) expires 04 Jun 2024."
+        },
+        "match": 0.2904209280000001
+      },
+      {
+        "name": "Nicolas Fernando PETRO BURGOS",
+        "entityType": "person",
+        "sourceList": "us_ofac",
+        "sourceID": "56065",
+        "person": {
+          "name": "Nicolas Fernando PETRO BURGOS",
+          "altNames": null,
+          "gender": "male",
+          "birthDate": "1986-06-21T00:00:00Z",
+          "placeOfBirth": "",
+          "deathDate": null,
+          "titles": null,
+          "governmentIDs": null
+        },
+        "business": null,
+        "organization": null,
+        "aircraft": null,
+        "vessel": null,
+        "contact": {
+          "emailAddresses": null,
+          "phoneNumbers": null,
+          "faxNumbers": null,
+          "websites": null
+        },
+        "addresses": null,
+        "cryptoAddresses": null,
+        "affiliations": [
+          {
+            "entityName": "PETRO URREGO, Gustavo Francisco",
+            "type": "Linked To"
+          }
+        ],
+        "sanctionsInfo": null,
+        "historicalInfo": null,
+        "sourceData": {
+          "entityID": "56065",
+          "sdnName": "PETRO BURGOS, Nicolas Fernando",
+          "sdnType": "individual",
+          "program": [
+            "ILLICIT-DRUGS-EO14059"
+          ],
+          "title": "",
+          "callSign": "",
+          "vesselType": "",
+          "tonnage": "",
+          "grossRegisteredTonnage": "",
+          "vesselFlag": "",
+          "vesselOwner": "",
+          "remarks": "DOB 21 Jun 1986; POB Cienaga de Oro, Colombia; nationality Colombia; Gender Male; Linked To: PETRO URREGO, Gustavo Francisco."
+        },
+        "match": 0.2898949846153846
+      },
+      {
+        "name": "Leonidas Nicolas CENTENO RIVERA",
+        "entityType": "person",
+        "sourceList": "us_ofac",
+        "sourceID": "33613",
+        "person": {
+          "name": "Leonidas Nicolas CENTENO RIVERA",
+          "altNames": null,
+          "gender": "male",
+          "birthDate": "1958-12-06T00:00:00Z",
+          "placeOfBirth": "",
+          "deathDate": null,
+          "titles": null,
+          "governmentIDs": [
+            {
+              "name": "National ID",
+              "type": "national-id",
+              "country": "Nicaragua",
+              "identifier": "2430612580000C"
+            }
+          ]
+        },
+        "business": null,
+        "organization": null,
+        "aircraft": null,
+        "vessel": null,
+        "contact": {
+          "emailAddresses": null,
+          "phoneNumbers": null,
+          "faxNumbers": null,
+          "websites": null
+        },
+        "addresses": null,
+        "cryptoAddresses": null,
+        "affiliations": null,
+        "sanctionsInfo": null,
+        "historicalInfo": null,
+        "sourceData": {
+          "entityID": "33613",
+          "sdnName": "CENTENO RIVERA, Leonidas Nicolas",
+          "sdnType": "individual",
+          "program": [
+            "NICARAGUA"
+          ],
+          "title": "",
+          "callSign": "",
+          "vesselType": "",
+          "tonnage": "",
+          "grossRegisteredTonnage": "",
+          "vesselFlag": "",
+          "vesselOwner": "",
+          "remarks": "DOB 06 Dec 1958; POB Nicaragua; nationality Nicaragua; Gender Male; National ID No. 2430612580000C (Nicaragua)."
+        },
+        "match": 0.2889558
+      },
+      {
+        "name": "Cilia Adela FLORES DE MADURO",
+        "entityType": "person",
+        "sourceList": "us_ofac",
+        "sourceID": "25079",
+        "person": {
+          "name": "Cilia Adela FLORES DE MADURO",
+          "altNames": [
+            "Cilia FLORES"
+          ],
+          "gender": "female",
+          "birthDate": "1956-10-15T00:00:00Z",
+          "placeOfBirth": "",
+          "deathDate": null,
+          "titles": null,
+          "governmentIDs": [
+            {
+              "name": "Cedula",
+              "type": "cedula",
+              "country": "Venezuela",
+              "identifier": "5315632"
+            }
+          ]
+        },
+        "business": null,
+        "organization": null,
+        "aircraft": null,
+        "vessel": null,
+        "contact": {
+          "emailAddresses": null,
+          "phoneNumbers": null,
+          "faxNumbers": null,
+          "websites": null
+        },
+        "addresses": null,
+        "cryptoAddresses": null,
+        "affiliations": null,
+        "sanctionsInfo": null,
+        "historicalInfo": null,
+        "sourceData": {
+          "entityID": "25079",
+          "sdnName": "FLORES DE MADURO, Cilia Adela",
+          "sdnType": "individual",
+          "program": [
+            "VENEZUELA"
+          ],
+          "title": "",
+          "callSign": "",
+          "vesselType": "",
+          "tonnage": "",
+          "grossRegisteredTonnage": "",
+          "vesselFlag": "",
+          "vesselOwner": "",
+          "remarks": "DOB 15 Oct 1956; POB Tinaquillo, Cojedes, Venezuela; citizen Venezuela; Gender Female; Cedula No. 5315632 (Venezuela)."
+        },
+        "match": 0.25898727272727273
+      }
+    ]
+  }
+}

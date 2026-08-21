@@ -45,8 +45,23 @@ export const ALLOW_UNVERIFIED_VAR = "SENTRY_ALLOW_UNVERIFIED_FIXTURES";
  * classify; deciding where "hit" begins is the consuming system's policy, so
  * it is stated here once and applied identically to live and replayed
  * responses rather than hidden inside a query string.
+ *
+ * Calibrated against the provisioned Watchman v0.66.0 host (OFAC SDN, 19,249
+ * entities), not assumed. Measured, and captured in fixtures/watchman/:
+ *
+ *   query "Nicolas Maduro Moros" -> Nicolas MADURO MOROS          0.8122
+ *   query "nicolas maduro"       -> Nicolas MADURO MOROS          0.7784
+ *                                   Nicolas Ernesto MADURO GUERRA 0.7513
+ *                                   (unrelated persons)          <= 0.4349
+ *   query "Ingrid Testperson"    -> Ingrid Edith VARON CADENA     0.3324
+ *
+ * A designation typed in full scores 0.81 on this deployment, so the 0.85-0.9
+ * thresholds quoted in Watchman's docs would drop an exact SDN name and report
+ * a sanctioned party as clear - the specific false negative this seam exists
+ * to prevent. True matches sit at 0.75-0.82 and the noise floor is 0.43, so
+ * 0.75 separates them with room to spare. Override with SENTRY_MIN_MATCH.
  */
-export const DEFAULT_MIN_MATCH = 0.9;
+export const DEFAULT_MIN_MATCH = 0.75;
 
 export const DEFAULT_TIMEOUT_MS = 5_000;
 export const DEFAULT_LIMIT = 10;

@@ -21,7 +21,13 @@ import {
   LIVE_FLAG,
   resolveScreeningConfig,
 } from "@/lib/screening/config";
-import { clearFixtureCache, findFixture, fixtureKey, loadFixtures } from "@/lib/screening/fixtures";
+import {
+  clearFixtureCache,
+  findFixture,
+  fixtureKey,
+  FIXTURE_DIR,
+  loadFixtures,
+} from "@/lib/screening/fixtures";
 import { toScreeningResult } from "@/lib/screening/normalize";
 import { buildSearchUrl } from "@/lib/screening/watchman-client";
 import { parseSearchResponse, WatchmanResponseError } from "@/lib/screening/watchman-response";
@@ -74,9 +80,9 @@ describe("mode selection", () => {
 });
 
 describe("Watchman response parsing", () => {
-  it("maps a published SDN response onto the frozen result without inventing fields", async () => {
-    const fixture = await findFixture("Nicolas Maduro");
-    expect(fixture).not.toBeNull();
+  it("maps a live SDN capture onto the frozen result without inventing fields", async () => {
+    const fixture = await findFixture("Nicolas Maduro Moros");
+    expect(fixture?.envelope.verified).toBe(true);
 
     const result = toScreeningResult(
       "app-test",
@@ -85,26 +91,51 @@ describe("Watchman response parsing", () => {
       fixture!.envelope.capturedAt,
     );
 
+    // Watchman returned 10 candidates; one clears the threshold. Every value
+    // below is verbatim from the capture, including the unrounded score.
     expect(result.status).toBe("hit");
-    expect(result.hits).toHaveLength(1);
-    expect(result.hits[0]).toEqual({
-      matchedName: "MADURO MOROS, Nicolas",
-      score: 0.9444444444444444,
-      sourceList: "us_ofac",
-    });
-    // No confidence, no rounding, no fabricated programme.
-    expect(Object.keys(result.hits[0])).toEqual(["matchedName", "score", "sourceList"]);
+    expect(result.hits).toEqual([
+      {
+        matchedName: "Nicolas MADURO MOROS",
+        score: 0.8122499999999999,
+        sourceList: "us_ofac",
+        program: "VENEZUELA, IRAN-CON-ARMS-EO",
+      },
+    ]);
+    // No confidence field: Watchman does not return one.
+    expect(Object.keys(result.hits[0]).sort()).toEqual([
+      "matchedName",
+      "program",
+      "score",
+      "sourceList",
+    ]);
   });
 
-  it("keeps a programme when Watchman supplies one", () => {
+  it("orders hits by score and keeps every designation above the threshold", async () => {
+    const fixture = await findFixture("Nicolas Maduro");
+    const result = toScreeningResult(
+      "app-test",
+      fixture!.parsed,
+      DEFAULT_MIN_MATCH,
+      fixture!.envelope.capturedAt,
+    );
+
+    // A partial query matches two separately designated people; suppressing
+    // the weaker one would hide a real SDN entry from the analyst.
+    expect(result.hits.map((hit) => [hit.matchedName, hit.score])).toEqual([
+      ["Nicolas MADURO MOROS", 0.7784062500000001],
+      ["Nicolas Ernesto MADURO GUERRA", 0.75133125],
+    ]);
+  });
+
+  it("prefers sanctionsInfo.programs when Watchman populates it", () => {
     const parsed = parseSearchResponse({
       entities: [
         {
-          entity: {
-            name: "EXAMPLE, Designated",
-            sourceList: "us_ofac",
-            sanctionsInfo: { programs: ["SDGT", "IRGC"] },
-          },
+          name: "EXAMPLE, Designated",
+          sourceList: "us_ofac",
+          sanctionsInfo: { programs: ["SDGT", "IRGC"] },
+          sourceData: { program: ["IGNORED"] },
           match: 0.97,
         },
       ],
@@ -113,31 +144,35 @@ describe("Watchman response parsing", () => {
       .toMatchObject({ program: "SDGT, IRGC" });
   });
 
-  it("drops candidates below the threshold rather than reporting a weak hit", () => {
-    const parsed = parseSearchResponse({
-      entities: [{ entity: { name: "SOMEONE ELSE", sourceList: "us_ofac" }, match: 0.42 }],
-    });
-    const result = toScreeningResult("app-test", parsed, DEFAULT_MIN_MATCH, "2026-01-01T00:00:00.000Z");
-    expect(result).toMatchObject({ status: "clear", hits: [] });
+  it("drops candidates below the threshold rather than reporting a weak hit", async () => {
+    // The live Ingrid Testperson capture is the case in point: Watchman still
+    // returns a 0.33 candidate, and a screening UI must not show it as a hit.
+    const fixture = await findFixture("Ingrid Testperson");
+    expect(fixture!.parsed.entities).toHaveLength(1);
+    expect(
+      toScreeningResult("app-test", fixture!.parsed, DEFAULT_MIN_MATCH, fixture!.envelope.capturedAt),
+    ).toMatchObject({ status: "clear", hits: [] });
   });
 
   it("raises rather than labelling a qualifying match with an invented source list", () => {
-    const parsed = parseSearchResponse({ entities: [{ entity: { name: "NO LIST" }, match: 0.99 }] });
+    const parsed = parseSearchResponse({ entities: [{ name: "NO LIST", match: 0.99 }] });
     expect(() => toScreeningResult("app-test", parsed, DEFAULT_MIN_MATCH, "2026-01-01T00:00:00.000Z"))
       .toThrow(/sourceList/);
   });
 
   it("throws on a shape it does not understand instead of guessing", () => {
-    expect(() => parseSearchResponse({ entities: [{ entity: { name: "X" } }] })).toThrow(
-      WatchmanResponseError,
-    );
-    expect(() => parseSearchResponse({ entities: [{ entity: {}, match: 1 }] })).toThrow(
-      WatchmanResponseError,
-    );
+    // Including the shape the published docs describe: v0.66.0 does not wrap
+    // entities, so a wrapped body is a version mismatch, not a no-match.
+    expect(() =>
+      parseSearchResponse({ entities: [{ entity: { name: "X", sourceList: "us_ofac" }, match: 0.9 }] }),
+    ).toThrow(WatchmanResponseError);
+    expect(() => parseSearchResponse({ entities: [{ name: "X" }] })).toThrow(WatchmanResponseError);
+    expect(() => parseSearchResponse({ entities: [{ match: 1 }] })).toThrow(WatchmanResponseError);
     expect(() => parseSearchResponse("nope")).toThrow(WatchmanResponseError);
   });
 
-  it("reads an omitted entities array as no matches", () => {
+  it("reads a null entities list as no matches", () => {
+    expect(parseSearchResponse({ query: {}, entities: null }).entities).toEqual([]);
     expect(parseSearchResponse({ query: {} }).entities).toEqual([]);
   });
 });
@@ -172,7 +207,7 @@ describe("fixture replay", () => {
     await writeFile(path.join(dir, "ada-example.unverified.json"), JSON.stringify(envelope(false, [])));
     await writeFile(
       path.join(dir, "ada-example.json"),
-      JSON.stringify(envelope(true, [{ entity: { name: "EXAMPLE, Ada", sourceList: "us_ofac" }, match: 0.95 }])),
+      JSON.stringify(envelope(true, [{ name: "EXAMPLE, Ada", sourceList: "us_ofac", match: 0.95 }])),
     );
 
     // Both files key to the same name: the verified one wins rather than the
@@ -187,11 +222,12 @@ describe("fixture replay", () => {
   });
 
   it("returns clear for a synthetic applicant with no network call", async () => {
-    process.env[ALLOW_UNVERIFIED_VAR] = "1";
     // app-0001 is `Ingrid Testperson` in the S1 fixture dataset.
     const result = await screenApplicant("app-0001");
     expect(result).toMatchObject({ applicantId: "app-0001", status: "clear", hits: [] });
-    expect(result.screenedAt).toBe("2026-08-21T00:00:00.000Z");
+    // The replayed result carries the capture's own timestamp, not now().
+    const fixture = await findFixture("Ingrid Testperson");
+    expect(result.screenedAt).toBe(fixture!.envelope.capturedAt);
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
@@ -211,8 +247,31 @@ describe("fixture replay", () => {
   });
 
   it("reads an unverified capture as not_run unless explicitly opted into", async () => {
-    const result = await screenApplicant("app-0001");
-    expect(result.status).toBe("not_run");
+    // Every shipped fixture is a real capture, so the gate is exercised by
+    // planting an unverified envelope for a seeded applicant and removing it.
+    const planted = path.join(FIXTURE_DIR, "__unverified-test.json");
+    await writeFile(
+      planted,
+      JSON.stringify({
+        queryName: "David Berg",
+        capturedAt: "2026-08-21T00:00:00.000Z",
+        verified: false,
+        provenance: "planted by tests/screening.test.ts",
+        request: { url: "http://watchman.invalid/v2/search?name=David+Berg" },
+        response: { entities: [{ name: "BERG, David", sourceList: "us_ofac", match: 0.99 }] },
+      }),
+    );
+
+    try {
+      // app-0016 is `David Berg` in the S1 fixture dataset.
+      expect((await screenApplicant("app-0016")).status).toBe("not_run");
+
+      clearFixtureCache();
+      process.env[ALLOW_UNVERIFIED_VAR] = "1";
+      expect((await screenApplicant("app-0016")).status).toBe("hit");
+    } finally {
+      await rm(planted, { force: true });
+    }
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 });

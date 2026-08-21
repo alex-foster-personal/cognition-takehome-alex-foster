@@ -6,9 +6,11 @@
 // fields, and every one of them is copied from something Watchman returned:
 //
 //   matchedName <- entity.name
-//   score       <- searchedEntity.match          (Watchman's 0.0-1.0 score, verbatim)
+//   score       <- entity.match                  (Watchman's 0.0-1.0 score, verbatim)
 //   sourceList  <- entity.sourceList             (e.g. "us_ofac")
-//   program     <- entity.sanctionsInfo.programs (omitted when Watchman sends none)
+//   program     <- entity.sanctionsInfo.programs, else entity.sourceData.program
+//                  (SDN records carry the programmes in sourceData and leave
+//                   sanctionsInfo null; omitted when Watchman sends neither)
 //
 // Nothing is derived, rounded, relabelled or scored again here. There is no
 // "confidence" field because Watchman does not return one, and inventing a
@@ -36,11 +38,15 @@ export function toHits(response: WatchmanSearchResponse, minMatch: number): Scre
   return response.entities
     .filter((candidate) => candidate.match >= minMatch)
     .map((candidate) => {
-      const programs = candidate.entity.sanctionsInfo?.programs?.filter((p) => p !== "") ?? [];
+      const programs = (
+        candidate.sanctionsInfo?.programs ??
+        candidate.sourceData?.program ??
+        []
+      ).filter((p) => p !== "");
       const hit: ScreeningHit = {
-        matchedName: candidate.entity.name,
+        matchedName: candidate.name,
         score: candidate.match,
-        sourceList: requireSourceList(candidate.entity.sourceList, candidate.entity.name),
+        sourceList: requireSourceList(candidate.sourceList, candidate.name),
       };
       // Watchman can list several programs for one designation (SDGT, IRGC).
       // Joining is presentation, not interpretation; dropping all but the
