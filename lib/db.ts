@@ -31,6 +31,19 @@ export function createDbConnection(dbPath: string = DB_PATH): DbConnection {
   // writer that meets a held lock fails immediately with SQLITE_BUSY instead
   // of waiting the few milliseconds the other writer needs.
   sqlite.pragma("busy_timeout = 5000");
+
+  // SQLite's built-in lower() folds ASCII only. contracts/ui.contract.md
+  // section 6 promises `query` matches "case-insensitively" with no carve-out,
+  // and seed/ODDITIES.md deliberately seeds Cyrillic, Greek, Armenian and
+  // other non-Latin applicants - precisely the rows built-in lower() cannot
+  // fold. JavaScript's toLowerCase() is Unicode-aware, so registering it as a
+  // SQL function is what makes the SQL seam agree with the in-memory reference
+  // backend (tests/reference-backend.ts), which has always folded Unicode.
+  // Registered on every connection because every caller of queryCases uses one.
+  sqlite.function("lower_u", { deterministic: true }, (value: unknown) =>
+    typeof value === "string" ? value.toLowerCase() : null,
+  );
+
   return { db: drizzle(sqlite, { schema }), sqlite };
 }
 
@@ -65,17 +78,19 @@ export function copyPristineTestDb(): string {
 /**
  * Which database the application's long-lived connection (lib/data.ts) opens.
  *
- * Explicit precedence, no silent fallback:
- *   1. KYC_DB_PATH, when set - the container and any operator override.
- *   2. Under vitest, a private copy of the seeded oracle database. Lane suites
- *      outside tests/acceptance/ reach the data seam directly (S2f's
- *      screenApplicant -> getApplicantContext), and without this they would
- *      open the *dev* database, which need not exist on a clean checkout.
- *   3. Otherwise the dev/demo database written by `npm run db:reset`.
+ * Under vitest, a private copy of the seeded oracle database. Lane suites
+ * outside tests/acceptance/ reach the data seam directly (S2f's
+ * screenApplicant -> getApplicantContext), and without this they would open
+ * the *dev* database - which need not exist on a clean checkout, and which
+ * better-sqlite3 would then create empty rather than refuse.
+ *
+ * Everywhere else the dev/demo database written by `npm run db:reset`. There
+ * is deliberately no environment override: lib/config.ts is the frozen single
+ * source of truth for filesystem paths, and the container reads DB_PATH from
+ * it directly (Dockerfile), so a second way to name the database could only
+ * point the app at a file the seed pipeline never writes.
  */
 export function resolveAppDbPath(): string {
-  const override = process.env.KYC_DB_PATH?.trim();
-  if (override) return override;
   if (process.env.VITEST) return copyPristineTestDb();
   return DB_PATH;
 }

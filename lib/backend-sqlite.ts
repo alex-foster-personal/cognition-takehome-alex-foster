@@ -25,7 +25,13 @@ import type {
   Role,
 } from "@/contracts/types";
 import type { DecideCaseInput, KycBackend } from "@/contracts/harness";
-import { applicants, auditEvents, decisions, kycCases, users } from "@/db/schema";
+import {
+  applicants,
+  auditEvents,
+  decisions,
+  kycCases,
+  users,
+} from "@/db/schema";
 import type { DbConnection } from "@/lib/db";
 
 export interface UserRecord {
@@ -35,7 +41,8 @@ export interface UserRecord {
   email: string;
 }
 
-export type CaseSortField = "createdAt" | "updatedAt" | "slaDueAt" | "riskLevel" | "status" | "id";
+export type CaseSortField =
+  "createdAt" | "updatedAt" | "slaDueAt" | "riskLevel" | "status" | "id";
 
 export interface CaseSort {
   field: CaseSortField;
@@ -145,16 +152,16 @@ function caseFilterConditions(filters: CaseFilters): SQL[] {
     // `instr`, not `LIKE`: a query typed into a search box may legitimately
     // contain `%` or `_`, which LIKE would silently read as wildcards.
     //
-    // SQLite's `lower()` folds ASCII only, so the case-insensitive comparison
-    // works for Latin text and quietly does nothing for seed/ODDITIES.md's
-    // Cyrillic, Greek and Armenian names. The raw-substring arm is what makes
-    // those names findable at all - searching for "Դ" must work even though
-    // no SQL function in the build knows it has a lowercase form.
+    // `lower_u`, not SQLite's built-in `lower()`: the built-in folds ASCII
+    // only, which silently made the search case-SENSITIVE for every non-Latin
+    // applicant in seed/ODDITIES.md - "Дмитрий" matched and "дмитрий" did not,
+    // against a contract that promises case-insensitivity without qualification.
+    // lib/db.ts registers `lower_u` as JavaScript's Unicode-aware toLowerCase,
+    // so this seam and tests/reference-backend.ts now fold identically.
     const needle = raw.toLowerCase();
     conditions.push(
-      sql`(instr(lower(${kycCases.id}), ${needle}) > 0
-        OR instr(lower(${applicants.fullName}), ${needle}) > 0
-        OR instr(${applicants.fullName}, ${raw}) > 0)`,
+      sql`(instr(lower_u(${kycCases.id}), ${needle}) > 0
+        OR instr(lower_u(${applicants.fullName}), ${needle}) > 0)`,
     );
   }
   return conditions;
@@ -186,7 +193,10 @@ function caseOrderBy(sort: CaseSort): SQL[] {
   return [direction(column), asc(kycCases.id)];
 }
 
-export const DEFAULT_CASE_SORT: CaseSort = { field: "updatedAt", direction: "desc" };
+export const DEFAULT_CASE_SORT: CaseSort = {
+  field: "updatedAt",
+  direction: "desc",
+};
 
 /** Every matching row. No limit, no default top-N (criterion 6). */
 export async function queryCases(
@@ -205,8 +215,15 @@ export async function queryCases(
   return rows.map((row) => toCase(row.kycCase));
 }
 
-export async function queryCase(conn: DbConnection, caseId: string): Promise<KycCase | null> {
-  const row = conn.db.select().from(kycCases).where(eq(kycCases.id, caseId)).get();
+export async function queryCase(
+  conn: DbConnection,
+  caseId: string,
+): Promise<KycCase | null> {
+  const row = conn.db
+    .select()
+    .from(kycCases)
+    .where(eq(kycCases.id, caseId))
+    .get();
   return row ? toCase(row) : null;
 }
 
@@ -219,26 +236,35 @@ export async function queryLatestDecision(
 }
 
 /** Synchronous form, so the write path can call it inside a transaction. */
-function latestDecisionRow(conn: DbConnection, caseId: string): DecisionRow | undefined {
-  return conn.db
-    .select()
-    .from(decisions)
-    .where(eq(decisions.caseId, caseId))
-    // `id` breaks ties so the result is at least stable when two decisions
-    // share a timestamp. Seed ids are sequential, so the later row wins there;
-    // runtime ids are UUIDs, where the tiebreak is arbitrary but deterministic
-    // - and unreachable in practice, since the optimistic-concurrency guard
-    // rejects a second write against the same prior decision.
-    .orderBy(desc(decisions.createdAt), desc(decisions.id))
-    .limit(1)
-    .get();
+function latestDecisionRow(
+  conn: DbConnection,
+  caseId: string,
+): DecisionRow | undefined {
+  return (
+    conn.db
+      .select()
+      .from(decisions)
+      .where(eq(decisions.caseId, caseId))
+      // `id` breaks ties so the result is at least stable when two decisions
+      // share a timestamp. Seed ids are sequential, so the later row wins there;
+      // runtime ids are UUIDs, where the tiebreak is arbitrary but deterministic
+      // - and unreachable in practice, since the optimistic-concurrency guard
+      // rejects a second write against the same prior decision.
+      .orderBy(desc(decisions.createdAt), desc(decisions.id))
+      .limit(1)
+      .get()
+  );
 }
 
 export async function queryApplicant(
   conn: DbConnection,
   applicantId: string,
 ): Promise<Applicant | null> {
-  const row = conn.db.select().from(applicants).where(eq(applicants.id, applicantId)).get();
+  const row = conn.db
+    .select()
+    .from(applicants)
+    .where(eq(applicants.id, applicantId))
+    .get();
   return row ? toApplicant(row) : null;
 }
 
@@ -266,7 +292,11 @@ export async function queryPossibleDuplicates(
   conn: DbConnection,
   applicantId: string,
 ): Promise<Applicant[]> {
-  const subject = conn.db.select().from(applicants).where(eq(applicants.id, applicantId)).get();
+  const subject = conn.db
+    .select()
+    .from(applicants)
+    .where(eq(applicants.id, applicantId))
+    .get();
   if (!subject) return [];
   return conn.db
     .select()
@@ -288,7 +318,8 @@ export async function queryAuditEvents(
   filters?: AuditFilters,
 ): Promise<AuditEvent[]> {
   const conditions: SQL[] = [];
-  if (filters?.caseId !== undefined) conditions.push(eq(auditEvents.caseId, filters.caseId));
+  if (filters?.caseId !== undefined)
+    conditions.push(eq(auditEvents.caseId, filters.caseId));
   if (filters?.actorUserId !== undefined) {
     conditions.push(eq(auditEvents.actorUserId, filters.actorUserId));
   }
@@ -328,7 +359,11 @@ export interface AssignmentUpdate {
 }
 
 export interface WriteFailure {
-  code: "case_not_found" | "empty_reason" | "stale_prior_decision" | "unknown_assignee";
+  code:
+    | "case_not_found"
+    | "empty_reason"
+    | "stale_prior_decision"
+    | "unknown_assignee";
   message: string;
 }
 
@@ -376,7 +411,11 @@ export async function insertDecision(
   }
 
   const run = conn.sqlite.transaction((): Decision => {
-    const existing = conn.db.select().from(kycCases).where(eq(kycCases.id, write.caseId)).get();
+    const existing = conn.db
+      .select()
+      .from(kycCases)
+      .where(eq(kycCases.id, write.caseId))
+      .get();
     if (!existing) {
       throw new SqliteWriteError({
         code: "case_not_found",
@@ -437,7 +476,11 @@ export async function updateAssignment(
   nowIso: string,
 ): Promise<KycCase> {
   const run = conn.sqlite.transaction((): KycCase => {
-    const existing = conn.db.select().from(kycCases).where(eq(kycCases.id, write.caseId)).get();
+    const existing = conn.db
+      .select()
+      .from(kycCases)
+      .where(eq(kycCases.id, write.caseId))
+      .get();
     if (!existing) {
       throw new SqliteWriteError({
         code: "case_not_found",
@@ -445,7 +488,11 @@ export async function updateAssignment(
       });
     }
     if (write.assignedTo !== null) {
-      const assignee = conn.db.select().from(users).where(eq(users.id, write.assignedTo)).get();
+      const assignee = conn.db
+        .select()
+        .from(users)
+        .where(eq(users.id, write.assignedTo))
+        .get();
       if (!assignee) {
         throw new SqliteWriteError({
           code: "unknown_assignee",
@@ -472,7 +519,11 @@ export async function updateAssignment(
       })
       .run();
 
-    return toCase({ ...existing, assignedTo: write.assignedTo, updatedAt: nowIso });
+    return toCase({
+      ...existing,
+      assignedTo: write.assignedTo,
+      updatedAt: nowIso,
+    });
   });
 
   return run();
@@ -486,14 +537,18 @@ export function createSqliteBackend(conn: DbConnection): KycBackend {
   return {
     listCases: (filters: CaseFilters) => queryCases(conn, filters),
     getCase: (caseId: string) => queryCase(conn, caseId),
-    listAuditEvents: (filters?: AuditFilters) => queryAuditEvents(conn, filters),
+    listAuditEvents: (filters?: AuditFilters) =>
+      queryAuditEvents(conn, filters),
 
     async decideCase(input: DecideCaseInput): Promise<Decision> {
       const latest = latestDecisionRow(conn, input.caseId);
       // Role-rank policy belongs to the caller of the data seam; the backend
       // IS that caller for the oracle, so it enforces it here rather than
       // inventing a role-shaped WriteErrorCode inside lib/data.ts.
-      if (latest && ROLE_RANK[input.actingRole] < ROLE_RANK[latest.decidedByRole]) {
+      if (
+        latest &&
+        ROLE_RANK[input.actingRole] < ROLE_RANK[latest.decidedByRole]
+      ) {
         throw new Error(
           `${input.actingRole} cannot override a decision made by a ${latest.decidedByRole}.`,
         );
@@ -519,19 +574,25 @@ export function createSqliteBackend(conn: DbConnection): KycBackend {
      * that just throws would pass the test while proving nothing.
      */
     async attemptRawAuditMutation(): Promise<never> {
-      const victim = conn.sqlite.prepare("SELECT id FROM audit_events LIMIT 1").get() as
-        | { id: string }
-        | undefined;
+      const victim = conn.sqlite
+        .prepare("SELECT id FROM audit_events LIMIT 1")
+        .get() as { id: string } | undefined;
       if (!victim) {
-        throw new Error("audit_events is empty; nothing to attempt a raw mutation against.");
+        throw new Error(
+          "audit_events is empty; nothing to attempt a raw mutation against.",
+        );
       }
       conn.sqlite
         .prepare("UPDATE audit_events SET detail = ? WHERE id = ?")
         .run("tampered", victim.id);
       // Unreachable while the trigger holds; if the UPDATE ever succeeds, the
       // DELETE gives the test a second chance to fail loudly.
-      conn.sqlite.prepare("DELETE FROM audit_events WHERE id = ?").run(victim.id);
-      throw new Error("audit_events accepted a raw mutation: the append-only trigger is missing.");
+      conn.sqlite
+        .prepare("DELETE FROM audit_events WHERE id = ?")
+        .run(victim.id);
+      throw new Error(
+        "audit_events accepted a raw mutation: the append-only trigger is missing.",
+      );
     },
   };
 }

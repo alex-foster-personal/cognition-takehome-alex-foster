@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import type { Role } from "@/contracts/types";
 import { listUsers, type User } from "@/lib/data";
 import { listExternalSystems, type ExternalSystem } from "./external-systems";
-import { DEMO_ROLE_COOKIE, isRole } from "./permissions";
+import { DEFAULT_DEMO_ROLE, DEMO_ROLE_COOKIE, isRole } from "./permissions";
 import { DemoRoleProvider } from "./role-provider";
 import { ShellUiProvider } from "./shell-ui-provider";
 import { Sidebar } from "./sidebar";
@@ -23,9 +23,12 @@ const FALLBACK_USERS: Record<Role, User> = {
   admin: { id: "admin-1", name: "Unknown admin", role: "admin", email: "" },
 };
 
+// Shares its default with app/case/_lib/identity.ts through DEFAULT_DEMO_ROLE:
+// the chip in the top bar must name the identity the server will actually act
+// on, not a different one.
 export async function readDemoRole(): Promise<Role> {
   const value = (await cookies()).get(DEMO_ROLE_COOKIE)?.value;
-  return isRole(value) ? value : "analyst";
+  return isRole(value) ? value : DEFAULT_DEMO_ROLE;
 }
 
 export async function AppShell({ children }: { children: ReactNode }) {

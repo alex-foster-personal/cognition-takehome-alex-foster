@@ -8,6 +8,7 @@
 
 import { cookies } from "next/headers";
 import type { Role } from "@/contracts/types";
+import { DEFAULT_DEMO_ROLE } from "@/components/shell/permissions";
 import { listUsers, type User } from "@/lib/data";
 
 export const DEMO_ROLE_COOKIE = "demo-role";
@@ -31,21 +32,27 @@ function parseRole(value: string | undefined): Role | null {
   return ROLES.find((role) => role === value) ?? null;
 }
 
-export async function readDemoRole(): Promise<Role | null> {
+/**
+ * The session's role. An absent or unreadable cookie resolves to
+ * DEFAULT_DEMO_ROLE - the SAME default components/shell/app-shell.tsx renders
+ * in the top bar. The two used to disagree, which left a cold visitor looking
+ * at a signed-in analyst while every mutating control on the page was dead.
+ * See components/shell/permissions.ts for why the default is the lowest
+ * privilege rather than a refusal.
+ */
+export async function readDemoRole(): Promise<Role> {
   const store = await cookies();
-  return parseRole(store.get(DEMO_ROLE_COOKIE)?.value);
+  return parseRole(store.get(DEMO_ROLE_COOKIE)?.value) ?? DEFAULT_DEMO_ROLE;
 }
 
 /**
- * The acting identity, or `null` when the cookie is absent, carries an unknown
- * role, or names a role no directory user holds. A null actor is a refusal,
- * not a default: the page renders every mutating control disabled and the
- * server actions reject.
+ * The acting identity, or `null` when the user directory holds nobody for the
+ * session's role. That null is still a refusal, not a default: the page
+ * renders every mutating control disabled and the server actions reject. What
+ * no longer produces it is simply not having chosen a role yet.
  */
 export async function resolveActor(): Promise<Actor | null> {
   const role = await readDemoRole();
-  if (role === null) return null;
-
   const users = await listUsers();
   const holdsRole = (user: User) => user.role === role;
   const configured = users.find((user) => user.id === ROLE_USER_IDS[role] && holdsRole(user));

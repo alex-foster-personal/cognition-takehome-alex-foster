@@ -24,7 +24,11 @@ import { TEST_DB_PATH } from "../../lib/config";
 function removeTestDbArtifacts(): void {
   const dir = path.dirname(TEST_DB_PATH);
   if (!fs.existsSync(dir)) return;
-  const prefix = path.basename(TEST_DB_PATH);
+  // basename WITHOUT the extension: the per-file copies are named
+  // `kyc-test.<pid>.<uuid>.db`, which does not start with `kyc-test.db`, so
+  // matching the full filename left every copy on disk after each run. The
+  // dev database (`kyc.db`) still does not match this prefix and is safe.
+  const prefix = path.basename(TEST_DB_PATH, ".db");
   for (const entry of fs.readdirSync(dir)) {
     if (entry.startsWith(prefix)) fs.rmSync(path.join(dir, entry), { force: true });
   }
