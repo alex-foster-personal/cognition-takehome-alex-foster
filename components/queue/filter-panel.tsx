@@ -1,12 +1,19 @@
 import type { CaseStatus, RiskLevel } from "@/contracts/types";
 import type { User } from "@/lib/data";
 import { formatRisk, formatStatus } from "@/lib/display";
-import { UNASSIGNED, type QueueQuery } from "./query";
+import { queueHref, UNASSIGNED, type QueueQuery } from "./query";
 
 // Filters are a plain GET form: submitting rewrites the URL, the server
 // re-reads it, and `listCases` runs again with the new filters. There is no
 // client copy of the filter state to keep in sync, which is also why this lane
 // needs no prop-to-state effect.
+//
+// The inputs are uncontrolled, so a soft navigation that changes the query
+// without remounting them (clicking a preset) would leave the browser's own
+// input state showing the previous filters, and the next Apply would submit
+// them. Keying the form on the query it was rendered from makes React discard
+// and rebuild the inputs whenever that query changes - the reconciliation
+// equivalent of the reload that already fixes it, and not a state sync.
 
 const STATUS_OPTIONS: readonly CaseStatus[] = [
   "open",
@@ -24,6 +31,7 @@ const fieldClass =
 export function FilterPanel({ query, users }: { query: QueueQuery; users: readonly User[] }) {
   return (
     <form
+      key={queueHref(query, { page: 1 })}
       method="get"
       action="/queue"
       className="surface-panel flex flex-wrap items-end gap-[var(--space-200)]"
