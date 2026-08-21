@@ -14,11 +14,20 @@ export interface ModalDialogProps {
   onClose: () => void;
   /** id of the element naming the dialog, wired to aria-labelledby. */
   labelledBy: string;
+  /** Panel width in px. A prop, not a class, so it cannot collide with the base width utility. */
+  width?: number;
   className?: string;
   children: ReactNode;
 }
 
-export function ModalDialog({ open, onClose, labelledBy, className, children }: ModalDialogProps) {
+export function ModalDialog({
+  open,
+  onClose,
+  labelledBy,
+  width = 560,
+  className,
+  children,
+}: ModalDialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -40,7 +49,8 @@ export function ModalDialog({ open, onClose, labelledBy, className, children }: 
       onClick={(event) => {
         if (event.target === ref.current) onClose();
       }}
-      className={`m-auto w-[560px] max-w-[calc(100vw-var(--space-400))] border border-separator-secondary bg-surface-primary p-0 text-content-primary shadow-[var(--shadow-overlay)] backdrop:bg-[rgba(0,0,0,0.45)] ${className ?? ""}`}
+      style={{ width }}
+      className={`m-auto max-w-[calc(100vw-var(--space-400))] border border-separator-secondary bg-surface-primary p-0 text-content-primary shadow-[var(--shadow-overlay)] backdrop:bg-[rgba(0,0,0,0.45)] ${className ?? ""}`}
     >
       <div onClick={(event) => event.stopPropagation()}>{children}</div>
     </dialog>

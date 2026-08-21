@@ -34,7 +34,7 @@ export function IntegrationStatusDialog({
   }, [open, focusSystemId]);
 
   return (
-    <ModalDialog open={open} onClose={onClose} labelledBy={headingId} className="w-[720px]">
+    <ModalDialog open={open} onClose={onClose} labelledBy={headingId} width={720}>
       <div className="border-b border-separator-tertiary p-[var(--space-200)]">
         <p className="notation text-content-secondary">INTEGRATION STATUS</p>
         <h2 id={headingId} className="mt-[var(--space-50)]">
