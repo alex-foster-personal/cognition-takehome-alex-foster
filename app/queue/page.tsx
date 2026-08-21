@@ -65,15 +65,9 @@ export default async function QueuePage({
         <div>
           <h1>Case queue</h1>
           <p className="label-text mt-[var(--space-50)]">
-            <span className="numeric">{rows.length}</span> of{" "}
-            <span className="numeric">{total}</span> cases
-            {isFiltered ? (
-              <>
-                {" "}
-                · filtered from <span className="numeric">{grandTotal}</span>
-              </>
-            ) : null}{" "}
-            ·{" "}
+            <span className="numeric">{total}</span> of{" "}
+            <span className="numeric">{grandTotal}</span> cases
+            {isFiltered ? " · filtered" : null} ·{" "}
             <Link href={pastSlaHref(query)}>
               <span className="numeric">{pastSlaTotal}</span> past SLA
             </Link>

@@ -1,24 +1,26 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
-// TODO S2d owns the shared modal system (`components/modal/**`, ui contract
-// §1). It has not merged, so this is a deliberately minimal local placeholder
-// for the two queue stubs only: it must be deleted at integration and its
-// call sites re-pointed at the shared modal. It is not a second modal system —
-// no portal, no stacking, no focus manager beyond what <dialog> gives free.
+// TODO S2d owns the shared modal system. MODAL CONTRACT v1 is published but
+// its implementation has not merged into this branch, so this is a minimal
+// local placeholder implementing that contract verbatim (same exports, same
+// props) for the two queue stubs only. Integration is a one-line change per
+// call site - swap `./stub-modal` for `@/components/modal` - and this file is
+// deleted. It is not a second modal system: no portal, no stacking, no focus
+// manager beyond what <dialog> gives free.
 
-export type StubKind = "NOT BUILT FOR DEMO" | "NOT PLUMBED";
+export type StubKind = "not-built" | "not-plumbed";
 
-interface StubModalProps {
+export interface ModalDialogProps {
   open: boolean;
   onClose: () => void;
-  kind: StubKind;
-  title: string;
+  labelledBy: string;
+  className?: string;
   children: ReactNode;
 }
 
-export function StubModal({ open, onClose, kind, title, children }: StubModalProps) {
+export function ModalDialog({ open, onClose, labelledBy, className, children }: ModalDialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -32,10 +34,35 @@ export function StubModal({ open, onClose, kind, title, children }: StubModalPro
     <dialog
       ref={ref}
       onClose={onClose}
-      aria-labelledby="stub-modal-title"
-      className="m-auto w-[480px] max-w-[90vw] border border-[var(--separator-primary)] bg-surface-primary p-[var(--space-200)] text-content-primary shadow-lg backdrop:bg-black/30"
+      aria-labelledby={labelledBy}
+      className={`m-auto w-[480px] max-w-[90vw] border border-[var(--separator-primary)] bg-surface-primary p-[var(--space-200)] text-content-primary shadow-lg backdrop:bg-black/30 ${className ?? ""}`}
     >
-      <p className="notation text-content-secondary">{kind}</p>
+      {children}
+    </dialog>
+  );
+}
+
+export interface StubModalProps {
+  kind: StubKind;
+  title: string;
+  children: ReactNode;
+  system?: string;
+  open: boolean;
+  onClose: () => void;
+}
+
+const EYEBROW: Record<StubKind, string> = {
+  "not-built": "NOT BUILT FOR DEMO",
+  "not-plumbed": "NOT PLUMBED",
+};
+
+export function StubModal({ kind, title, children, system, open, onClose }: StubModalProps) {
+  return (
+    <ModalDialog open={open} onClose={onClose} labelledBy="stub-modal-title">
+      <p className="notation text-content-secondary">
+        {EYEBROW[kind]}
+        {kind === "not-plumbed" && system ? ` · ${system}` : null}
+      </p>
       <h2 id="stub-modal-title" className="mt-[var(--space-50)]">
         {title}
       </h2>
@@ -49,6 +76,24 @@ export function StubModal({ open, onClose, kind, title, children }: StubModalPro
           Close
         </button>
       </div>
-    </dialog>
+    </ModalDialog>
+  );
+}
+
+export interface StubModalTriggerProps extends Omit<StubModalProps, "open" | "onClose"> {
+  trigger: ReactNode;
+  triggerClassName?: string;
+}
+
+export function StubModalTrigger({ trigger, triggerClassName, ...modal }: StubModalTriggerProps) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <button type="button" className={triggerClassName} onClick={() => setOpen(true)}>
+        {trigger}
+      </button>
+      <StubModal {...modal} open={open} onClose={() => setOpen(false)} />
+    </>
   );
 }
