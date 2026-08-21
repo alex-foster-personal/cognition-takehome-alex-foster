@@ -1,0 +1,16 @@
+{
+  "queryName": "Ingrid Testperson",
+  "capturedAt": "2026-08-21T00:00:00.000Z",
+  "verified": false,
+  "provenance": "UNVERIFIED. Not captured from a running Watchman: no remote container host was reachable in this session (prompt R2 forbids a local daemon). Shape follows the published Watchman v2 search response (https://moov-io.github.io/watchman/search/, pkg/search v0.65.1). Synthetic finance-realistic applicant, expected to produce no OFAC SDN match. Replace with a real capture before any demo claims live provenance.",
+  "request": {
+    "url": "http://127.0.0.1:8084/v2/search?type=person&name=Ingrid+Testperson&limit=10"
+  },
+  "response": {
+    "query": {
+      "name": "Ingrid Testperson",
+      "entityType": "person"
+    },
+    "entities": []
+  }
+}
