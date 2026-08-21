@@ -52,7 +52,7 @@ export default async function AuditPage({
 
   if (!allowed) {
     return (
-      <main className="p-[var(--space-300)]">
+      <section className="p-[var(--space-300)]">
         <h1>Audit log</h1>
         <p className="label-text mt-[var(--space-100)]">
           Global append-only event log across all cases.
@@ -60,7 +60,7 @@ export default async function AuditPage({
         <div className="mt-[var(--space-200)]">
           <RestrictedView allowed={ALLOWED_ROLES} />
         </div>
-      </main>
+      </section>
     );
   }
 
@@ -92,7 +92,7 @@ export default async function AuditPage({
       : null;
 
   return (
-    <main className="p-[var(--space-300)]">
+    <section className="p-[var(--space-300)]">
       <div className="flex items-start justify-between gap-[var(--space-200)]">
         <div>
           <h1>Audit log</h1>
@@ -128,6 +128,6 @@ export default async function AuditPage({
           convenience would spend the freeze.
         </p>
       </div>
-    </main>
+    </section>
   );
 }
