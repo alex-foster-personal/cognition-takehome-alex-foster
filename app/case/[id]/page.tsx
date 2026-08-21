@@ -6,7 +6,7 @@ import { AuditTrail } from "@/components/case/audit-trail";
 import { DecisionPanel } from "@/components/case/decision-panel";
 import { PriorDecision } from "@/components/case/prior-decision";
 import { ScreeningPanel } from "@/components/case/screening-panel";
-import { Field, FieldGrid, NotPlumbed, Section } from "@/components/case/section";
+import { Field, FieldGrid, MetaItem, MetaStrip, NotPlumbed, Section } from "@/components/case/section";
 import { StubModalTrigger } from "@/components/case/stub-modal";
 import { resolveActor } from "@/app/case/_lib/identity";
 import { canSupersede, capitalise, roleWithArticle } from "@/app/case/_lib/policy";
@@ -21,7 +21,6 @@ import {
   formatAssignee,
   formatDate,
   formatRisk,
-  formatRole,
   formatStatus,
   formatTimestamp,
   isStale,
@@ -68,57 +67,91 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
 
   return (
     <div className="flex flex-col gap-[var(--space-150)] p-[var(--space-200)]">
-      <header className="surface-panel flex flex-wrap items-start justify-between gap-[var(--space-200)]">
-        <div className="flex flex-col gap-[var(--space-100)]">
-          <div className="flex items-center gap-[var(--space-100)]">
-            <h1 className="font-mono">{kycCase.id}</h1>
-            <Badge tone={statusTone(kycCase.status)}>{formatStatus(kycCase.status)}</Badge>
-            <Badge tone={riskTone(kycCase.riskLevel)}>{formatRisk(kycCase.riskLevel)} risk</Badge>
-            {stale ? <Badge tone="warning">Past SLA</Badge> : null}
+      <header className="surface-panel flex flex-col gap-[var(--space-150)]">
+        <div className="flex flex-wrap items-start justify-between gap-[var(--space-200)]">
+          <div className="flex flex-col gap-[var(--space-50)]">
+            {/* A reviewer opens a person, not a row: the applicant is the
+                headline and the case id is the reference above it. */}
+            <span className="notation font-mono text-content-secondary">{kycCase.id}</span>
+            <div className="flex flex-wrap items-center gap-[var(--space-100)]">
+              <h1>{applicant === null ? "Applicant record unavailable" : applicant.fullName}</h1>
+              <Badge tone={statusTone(kycCase.status)}>{formatStatus(kycCase.status)}</Badge>
+              <Badge tone={riskTone(kycCase.riskLevel)}>{formatRisk(kycCase.riskLevel)} risk</Badge>
+              {stale ? <Badge tone="negative">Past SLA</Badge> : null}
+            </div>
           </div>
-          <FieldGrid>
-            <Field label="Opened">
-              <span className="font-mono">{formatTimestamp(kycCase.createdAt)}</span>
-            </Field>
-            <Field label="Last updated">
-              <span className="font-mono">{formatTimestamp(kycCase.updatedAt)}</span>
-            </Field>
-            <Field label="SLA due">
-              <span className="font-mono">{formatTimestamp(kycCase.slaDueAt)}</span>
-            </Field>
-            <Field label="Currently assigned">
-              {assignee === null ? (
-                <span className="font-mono">{formatAssignee(kycCase.assignedTo)}</span>
-              ) : (
-                <>
-                  {assignee.name}
-                  <span className="text-content-secondary"> · </span>
-                  <span className="font-mono">{assignee.id}</span>
-                </>
-              )}
-            </Field>
-            <Field label="Acting as">
-              {actor === null ? (
-                <span className="text-content-secondary">No identity</span>
-              ) : (
-                <>
-                  {actor.name}
-                  <span className="text-content-secondary"> · {formatRole(actor.role)}</span>
-                </>
-              )}
-            </Field>
-          </FieldGrid>
+          <AssignmentControl
+            caseId={kycCase.id}
+            assignedTo={kycCase.assignedTo}
+            users={users}
+            blockedReason={actor === null ? NO_IDENTITY_NOTICE : null}
+          />
         </div>
-        <AssignmentControl
-          caseId={kycCase.id}
-          assignedTo={kycCase.assignedTo}
-          users={users}
-          blockedReason={actor === null ? NO_IDENTITY_NOTICE : null}
-        />
+
+        <MetaStrip>
+          <MetaItem label="Opened">
+            <span className="font-mono">{formatTimestamp(kycCase.createdAt)}</span>
+          </MetaItem>
+          <MetaItem label="Last updated">
+            <span className="font-mono">{formatTimestamp(kycCase.updatedAt)}</span>
+          </MetaItem>
+          <MetaItem label="SLA due">
+            <span className={stale ? "font-mono text-content-attention" : "font-mono"}>
+              {formatTimestamp(kycCase.slaDueAt)}
+            </span>
+          </MetaItem>
+          <MetaItem label="Assigned">
+            {assignee === null ? (
+              <span className="font-mono">{formatAssignee(kycCase.assignedTo)}</span>
+            ) : (
+              <>
+                {assignee.name}
+                <span className="text-content-secondary"> · </span>
+                <span className="font-mono">{assignee.id}</span>
+              </>
+            )}
+          </MetaItem>
+          <MetaItem label="Documents">
+            <span className="font-mono">{kycCase.documentCount}</span>
+          </MetaItem>
+        </MetaStrip>
       </header>
 
       <div className="grid grid-cols-1 items-start gap-[var(--space-150)] lg:grid-cols-[2fr_1fr]">
         <div className="flex flex-col gap-[var(--space-150)]">
+          <Section title="Decision" emphasis="primary">
+            <div className="flex flex-col gap-[var(--space-100)] border-l-2 border-l-[var(--separator-tertiary)] pl-[var(--space-150)]">
+              <span className="label-text">Standing decision</span>
+              <PriorDecision decision={priorDecision} users={users} />
+            </div>
+            <DecisionPanel
+              caseId={kycCase.id}
+              renderedPriorDecisionId={priorDecision?.id ?? null}
+              blockedReason={decisionBlockedReason}
+            />
+            <div className="flex flex-wrap items-baseline gap-[var(--space-100)]">
+              <NotPlumbed system="BEACON">
+                Escalation is recorded here only; no referral is raised downstream.
+              </NotPlumbed>
+              <StubModalTrigger
+                kind="not-plumbed"
+                system="BEACON"
+                title="Escalation handoff"
+                trigger="What escalation does"
+              >
+                <p>
+                  Escalating records the outcome on this case, moves it to escalated, and appends
+                  the reason to the audit trail. Handoff to BEACON&apos;s financial-crime queue is
+                  NOT PLUMBED in this environment.
+                </p>
+                <p className="text-content-secondary">
+                  No referral is created there and no investigator is notified, so an escalated case
+                  sits here until someone in this tool picks it up.
+                </p>
+              </StubModalTrigger>
+            </div>
+          </Section>
+
           <Section title="Applicant">
             {applicant === null ? (
               <p className="text-content-secondary">
@@ -141,22 +174,8 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
             )}
           </Section>
 
-          <Section title="Decision">
-            <PriorDecision decision={priorDecision} />
-            <DecisionPanel
-              caseId={kycCase.id}
-              renderedPriorDecisionId={priorDecision?.id ?? null}
-              blockedReason={decisionBlockedReason}
-            />
-            <NotPlumbed system="BEACON">
-              Escalation records the outcome on this case and in the audit trail. Handoff to
-              BEACON&apos;s financial-crime queue is NOT PLUMBED: no referral is created there and
-              no investigator is notified.
-            </NotPlumbed>
-          </Section>
-
-          <Section title="Audit trail">
-            <AuditTrail events={events} />
+          <Section title="Case timeline">
+            <AuditTrail events={events} users={users} />
           </Section>
         </div>
 
@@ -168,7 +187,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
                 kind="not-plumbed"
                 system="VAULTHOUSE"
                 title="Case documents"
-                trigger="View documents"
+                trigger={`View documents (${kycCase.documentCount})`}
               >
                 <p>
                   This case carries a document count of{" "}
@@ -183,16 +202,17 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
               </StubModalTrigger>
             }
           >
-            <Field label="Documents on file">
-              <span className="font-mono">{kycCase.documentCount}</span>
-            </Field>
+            <p className="text-content-secondary">
+              <span className="font-mono text-content-primary">{kycCase.documentCount}</span> on
+              file. Meridian holds the count only — no file names, types, or previews.
+            </p>
           </Section>
 
           <Section title="Screening">
             <ScreeningPanel result={screening} />
           </Section>
 
-          <Section title="Applicant context">
+          <Section title="Applicant context" emphasis="primary">
             <ApplicantContextPanel currentCaseId={kycCase.id} cases={context.cases} />
           </Section>
 
@@ -213,10 +233,9 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
           >
             <p className="text-content-secondary">
               <span className="notation mr-[var(--space-100)] text-content-primary">
-                NOT BUILT FOR DEMO
+                Not built for demo
               </span>
-              No notes exist for this case, and none can be added. Decision reasons in the audit
-              trail are the narrative record.
+              Decision reasons on the timeline are the narrative record.
             </p>
           </Section>
         </div>

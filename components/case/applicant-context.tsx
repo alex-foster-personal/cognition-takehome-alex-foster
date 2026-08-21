@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { KycCase } from "@/contracts/types";
 import { Badge } from "@/components/badge";
 import { NotPlumbed } from "@/components/case/section";
+import { StubModalTrigger } from "@/components/case/stub-modal";
 import { formatDate, formatRisk, formatStatus, riskTone, statusTone } from "@/lib/display";
 
 export interface ApplicantContextPanelProps {
@@ -46,12 +47,27 @@ export function ApplicantContextPanel({ currentCaseId, cases }: ApplicantContext
         ))}
       </ul>
 
-      <NotPlumbed system="PARTYVIEW">
-        Duplicate-applicant detection lives in PARTYVIEW, the firm&apos;s identity resolution
-        service, and is NOT PLUMBED here. Meridian links cases by applicant id only, so two records
-        for the same human with different ids read as two applicants. Nothing on this page asserts
-        that they are, or are not, the same person.
-      </NotPlumbed>
+      <div className="flex flex-wrap items-baseline gap-[var(--space-100)]">
+        <NotPlumbed system="PARTYVIEW">
+          Cases are linked by applicant id only; no duplicate judgement is made here.
+        </NotPlumbed>
+        <StubModalTrigger
+          kind="not-plumbed"
+          system="PARTYVIEW"
+          title="Possible duplicate applicants"
+          trigger="Why no duplicates?"
+        >
+          <p>
+            Duplicate-applicant detection lives in PARTYVIEW, the firm&apos;s identity resolution
+            service, which is NOT PLUMBED in this environment. Meridian links cases by applicant id
+            only, so two records for the same human under different ids read as two applicants.
+          </p>
+          <p className="text-content-secondary">
+            Nothing on this page asserts that any two applicants are, or are not, the same person.
+            The linked-case list above is exactly what the applicant id joins, and nothing more.
+          </p>
+        </StubModalTrigger>
+      </div>
     </div>
   );
 }

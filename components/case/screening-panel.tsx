@@ -1,3 +1,8 @@
+// TODO S2f: this is the case page's local screening surface. S2f owns the
+// canonical components/screening/screening-panel.tsx; at integration this file
+// is deleted and the case page renders S2f's component instead. Nothing else
+// imports it, so the swap is a one-line change in app/case/[id]/page.tsx.
+
 import { Badge } from "@/components/badge";
 import { NotPlumbed } from "@/components/case/section";
 import { StubModalTrigger } from "@/components/case/stub-modal";
@@ -29,24 +34,24 @@ export function ScreeningPanel({ result }: { result: ScreeningResult }) {
       </div>
 
       {result.status === "not_run" ? (
-        <>
+        <div className="flex flex-wrap items-baseline gap-[var(--space-100)]">
           <NotPlumbed system="SENTRY">
-            Sanctions, PEP, and adverse-media screening runs in SENTRY, which is NOT PLUMBED in this
-            environment. No screening has been performed for this applicant, so the absence of hits
-            below means nothing was checked - not that the applicant is clear.
+            Nothing has been checked for this applicant, so no hits means no search.
           </NotPlumbed>
           <StubModalTrigger kind="not-plumbed" system="SENTRY" title="Run screening" trigger="Run screening">
             <p>
-              This build has no SENTRY connection. Running screening would call the SENTRY watchlist
-              API with the applicant&apos;s name, date of birth, and nationality, and write the
-              returned hits back onto the case.
+              Sanctions, PEP, and adverse-media screening runs in SENTRY, the firm&apos;s watchlist
+              service, which is NOT PLUMBED in this environment. Running screening would call the
+              SENTRY API with the applicant&apos;s name, date of birth, and nationality, and write
+              the returned hits back onto the case.
             </p>
             <p className="text-content-secondary">
               Nothing was requested and nothing was written. The screening seam returns{" "}
-              <span className="font-mono">not_run</span> for every applicant.
+              <span className="font-mono">not_run</span> for every applicant, so the absence of hits
+              on this case means nothing was checked - not that the applicant is clear.
             </p>
           </StubModalTrigger>
-        </>
+        </div>
       ) : result.hits.length === 0 ? (
         <p className="text-content-secondary">SENTRY returned no matches for this applicant.</p>
       ) : (

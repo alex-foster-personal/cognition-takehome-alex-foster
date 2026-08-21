@@ -20,11 +20,15 @@ export interface DecisionPanelProps {
 }
 
 export function DecisionPanel({ caseId, renderedPriorDecisionId, blockedReason }: DecisionPanelProps) {
+  // No outcome is pre-selected: a KYC decision is never a default, and an
+  // operator who types a reason and submits must have chosen approve, reject
+  // or escalate deliberately.
+  //
   // Controlled, so a refusal (blank, stale, or out-of-rank) leaves the chosen
   // outcome and the typed reason on screen. React resets the form once the
   // action resolves, which would otherwise pair a preserved reason with a
-  // silently re-selected Approve.
-  const [selectedAction, setSelectedAction] = useState<DecisionAction>("approve");
+  // silently re-selected outcome.
+  const [selectedAction, setSelectedAction] = useState<DecisionAction | null>(null);
   const [reason, setReason] = useState("");
   // React's form reset clears the radios in the DOM without changing state, so
   // the group is remounted on every attempt to put the rendered selection back
@@ -33,13 +37,16 @@ export function DecisionPanel({ caseId, renderedPriorDecisionId, blockedReason }
   const [result, formAction, pending] = useActionState(async (previous: ActionResult, formData: FormData) => {
     const next = await decideCaseAction(previous, formData);
     if (next.status === "success") {
-      setSelectedAction("approve");
+      setSelectedAction(null);
       setReason("");
     }
     setAttempt((count) => count + 1);
     return next;
   }, IDLE_RESULT);
   const disabled = blockedReason !== null || pending;
+  // The server refuses an empty reason or a missing outcome; the button says so
+  // before the click rather than after the commit.
+  const incomplete = selectedAction === null || reason.trim().length === 0;
 
   return (
     <form action={formAction} className="flex flex-col gap-[var(--space-150)]">
@@ -83,12 +90,22 @@ export function DecisionPanel({ caseId, renderedPriorDecisionId, blockedReason }
           />
         </label>
 
-        <button
-          type="submit"
-          className="action-text h-[var(--size-base)] self-start border border-[var(--accent-600)] bg-[var(--accent-600)] px-[var(--space-200)] text-surface-primary hover:bg-[var(--accent-500)]"
-        >
-          {pending ? "Recording…" : "Record decision"}
-        </button>
+        <div className="flex flex-wrap items-center gap-[var(--space-150)]">
+          <button
+            type="submit"
+            disabled={incomplete}
+            className="action-text h-[var(--size-base)] self-start border border-[var(--accent-600)] bg-[var(--accent-600)] px-[var(--space-200)] text-surface-primary hover:bg-[var(--accent-500)] disabled:opacity-50"
+          >
+            {pending ? "Recording…" : "Record decision"}
+          </button>
+          {incomplete && blockedReason === null ? (
+            <span className="text-content-secondary">
+              {selectedAction === null
+                ? "Choose an outcome and give a reason to record a decision."
+                : "A reason is required; it is recorded verbatim in the audit trail."}
+            </span>
+          ) : null}
+        </div>
       </fieldset>
 
       {blockedReason !== null ? (
