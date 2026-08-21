@@ -1,8 +1,8 @@
 import Link from "next/link";
 import type { KycCase } from "@/contracts/types";
 import { Badge } from "@/components/badge";
-import { NotPlumbed } from "@/components/case/section";
-import { StubModalTrigger } from "@/components/case/stub-modal";
+import { ACTION_BUTTON_CLASS, NotPlumbed } from "@/components/case/section";
+import { StubModalTrigger } from "@/components/modal";
 import { formatDate, formatRisk, formatStatus, riskTone, statusTone } from "@/lib/display";
 
 export interface ApplicantContextPanelProps {
@@ -56,6 +56,7 @@ export function ApplicantContextPanel({ currentCaseId, cases }: ApplicantContext
           system="PARTYVIEW"
           title="Possible duplicate applicants"
           trigger="Why no duplicates?"
+          triggerClassName={ACTION_BUTTON_CLASS}
         >
           <p>
             Duplicate-applicant detection lives in PARTYVIEW, the firm&apos;s identity resolution

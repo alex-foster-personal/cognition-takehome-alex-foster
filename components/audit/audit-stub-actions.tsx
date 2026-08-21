@@ -4,10 +4,9 @@
 // tamper-evidence (NOT BUILT). Both are stated on the screen where an auditor
 // looks for them rather than only in the README.
 //
-// Call sites are written against MODAL CONTRACT v1. The import below is the
-// only line that changes when S2d's `@/components/modal` lands and the
-// placeholder is deleted.
-import { StubModalTrigger } from "./stub-modal";
+// Call sites are written against MODAL CONTRACT v1, served by the shared
+// modal system at `@/components/modal`.
+import { StubModalTrigger } from "@/components/modal";
 
 const TRIGGER_CLASSES =
   "action-text border border-[var(--separator-secondary)] bg-surface-primary px-[var(--space-200)] py-[var(--space-75)] transition-colors hover:bg-selectable-hover";

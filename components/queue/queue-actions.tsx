@@ -1,8 +1,6 @@
 "use client";
 
-// TODO S2d: swap `./stub-modal` for `@/components/modal` once MODAL CONTRACT
-// v1 lands in this branch; the props below are already that contract.
-import { StubModalTrigger } from "./stub-modal";
+import { StubModalTrigger } from "@/components/modal";
 
 // The two controls a real queue has and this build deliberately does not.
 // Neither pretends: there is no checkbox column behind `Bulk actions`, because

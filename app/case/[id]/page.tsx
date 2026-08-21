@@ -5,9 +5,17 @@ import { AssignmentControl } from "@/components/case/assignment-control";
 import { AuditTrail } from "@/components/case/audit-trail";
 import { DecisionPanel } from "@/components/case/decision-panel";
 import { PriorDecision } from "@/components/case/prior-decision";
-import { ScreeningPanel } from "@/components/case/screening-panel";
-import { Field, FieldGrid, MetaItem, MetaStrip, NotPlumbed, Section } from "@/components/case/section";
-import { StubModalTrigger } from "@/components/case/stub-modal";
+import { ScreeningPanel } from "@/components/screening/screening-panel";
+import {
+  ACTION_BUTTON_CLASS,
+  Field,
+  FieldGrid,
+  MetaItem,
+  MetaStrip,
+  NotPlumbed,
+  Section,
+} from "@/components/case/section";
+import { StubModalTrigger } from "@/components/modal";
 import { resolveActor } from "@/app/case/_lib/identity";
 import { canSupersede, capitalise, roleWithArticle } from "@/app/case/_lib/policy";
 import {
@@ -138,6 +146,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
                 system="BEACON"
                 title="Escalation handoff"
                 trigger="What escalation does"
+                triggerClassName={ACTION_BUTTON_CLASS}
               >
                 <p>
                   Escalating records the outcome on this case, moves it to escalated, and appends
@@ -188,6 +197,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
                 system="VAULTHOUSE"
                 title="Case documents"
                 trigger={`View documents (${kycCase.documentCount})`}
+                triggerClassName={ACTION_BUTTON_CLASS}
               >
                 <p>
                   This case carries a document count of{" "}
@@ -208,9 +218,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
             </p>
           </Section>
 
-          <Section title="Screening">
-            <ScreeningPanel result={screening} />
-          </Section>
+          <ScreeningPanel result={screening} />
 
           <Section title="Applicant context" emphasis="primary">
             <ApplicantContextPanel currentCaseId={kycCase.id} cases={context.cases} />
@@ -219,7 +227,12 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
           <Section
             title="Case notes"
             actions={
-              <StubModalTrigger kind="not-built" title="Add a case note" trigger="Add note">
+              <StubModalTrigger
+                kind="not-built"
+                title="Add a case note"
+                trigger="Add note"
+                triggerClassName={ACTION_BUTTON_CLASS}
+              >
                 <p>
                   Free-text reviewer notes are NOT BUILT FOR DEMO. There is no notes table in this
                   build, so nothing can be written or read here.

@@ -1,5 +1,14 @@
 import type { ReactNode } from "react";
 
+/**
+ * The case lane's secondary action button. Lives here rather than at each call
+ * site because the shared modal trigger (`@/components/modal`) deliberately
+ * ships no default styling - every lane passes its own surface, and this is
+ * the case lane's.
+ */
+export const ACTION_BUTTON_CLASS =
+  "action-text h-[var(--size-base)] border border-[var(--separator-secondary)] bg-surface-primary px-[var(--space-150)] text-content-accent hover:bg-selectable-hover";
+
 export interface SectionProps {
   title: string;
   /**
@@ -12,7 +21,12 @@ export interface SectionProps {
   children: ReactNode;
 }
 
-export function Section({ title, emphasis = "secondary", actions, children }: SectionProps) {
+export function Section({
+  title,
+  emphasis = "secondary",
+  actions,
+  children,
+}: SectionProps) {
   const primary = emphasis === "primary";
   return (
     <section
@@ -28,7 +42,11 @@ export function Section({ title, emphasis = "secondary", actions, children }: Se
         ) : (
           <h2 className="notation text-content-secondary">{title}</h2>
         )}
-        {actions ? <div className="flex items-center gap-[var(--space-100)]">{actions}</div> : null}
+        {actions ? (
+          <div className="flex items-center gap-[var(--space-100)]">
+            {actions}
+          </div>
+        ) : null}
       </div>
       {children}
     </section>
@@ -83,7 +101,13 @@ export function MetaItem({ label, children }: FieldProps) {
  * connected. The detail of what would happen lives behind the panel's own
  * affordance, so the disclosure is honest without becoming a wall of grey.
  */
-export function NotPlumbed({ system, children }: { system: string; children: ReactNode }) {
+export function NotPlumbed({
+  system,
+  children,
+}: {
+  system: string;
+  children: ReactNode;
+}) {
   return (
     <p className="text-content-secondary">
       <span className="notation mr-[var(--space-100)] text-content-primary">
