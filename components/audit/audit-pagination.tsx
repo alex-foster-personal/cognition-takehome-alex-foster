@@ -1,6 +1,10 @@
 // Pagination over the complete result the seam returned. The page slices; the
 // seam never truncates (contracts/CONTRACT.md criterion 6), so the range and
 // the total below are computed from the full list, not from the visible rows.
+//
+// The window walks backwards from the newest event, so page 1 is the current
+// state of the log. The controls say "newer"/"older" rather than
+// "previous"/"next", which would be ambiguous against an ascending sort.
 
 import Link from "next/link";
 
@@ -30,11 +34,11 @@ export function AuditPagination({ page, pageCount, actorUserId }: AuditPaginatio
     <nav aria-label="Audit log pages" className="flex items-center gap-[var(--space-150)]">
       {page > 1 ? (
         <Link href={href(page - 1, actorUserId)} className={linkClasses} rel="prev">
-          Previous
+          Newer
         </Link>
       ) : (
         <span className={disabledClasses} aria-disabled="true">
-          Previous
+          Newer
         </span>
       )}
       <span className="label-text whitespace-nowrap">
@@ -42,11 +46,11 @@ export function AuditPagination({ page, pageCount, actorUserId }: AuditPaginatio
       </span>
       {page < pageCount ? (
         <Link href={href(page + 1, actorUserId)} className={linkClasses} rel="next">
-          Next
+          Older
         </Link>
       ) : (
         <span className={disabledClasses} aria-disabled="true">
-          Next
+          Older
         </span>
       )}
     </nav>
