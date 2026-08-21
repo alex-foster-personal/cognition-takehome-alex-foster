@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { decideCaseAction } from "@/app/actions";
-import { IDLE_RESULT } from "@/components/case/form-state";
+import { IDLE_RESULT, type ActionResult } from "@/components/case/form-state";
 import type { DecisionAction } from "@/contracts/types";
 import { formatAction } from "@/lib/display";
 
@@ -20,7 +20,14 @@ export interface DecisionPanelProps {
 }
 
 export function DecisionPanel({ caseId, renderedPriorDecisionId, blockedReason }: DecisionPanelProps) {
-  const [result, formAction, pending] = useActionState(decideCaseAction, IDLE_RESULT);
+  // Controlled, so a refusal (blank, stale, or out-of-rank) leaves the typed
+  // reason on screen instead of Next's post-action form reset discarding it.
+  const [reason, setReason] = useState("");
+  const [result, formAction, pending] = useActionState(async (previous: ActionResult, formData: FormData) => {
+    const next = await decideCaseAction(previous, formData);
+    if (next.status === "success") setReason("");
+    return next;
+  }, IDLE_RESULT);
   const disabled = blockedReason !== null || pending;
 
   return (
@@ -57,6 +64,8 @@ export function DecisionPanel({ caseId, renderedPriorDecisionId, blockedReason }
             name="reason"
             required
             rows={3}
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
             placeholder="Why this outcome? Recorded verbatim in the audit trail."
             className="border border-[var(--separator-secondary)] bg-surface-primary p-[var(--space-100)] text-body"
           />

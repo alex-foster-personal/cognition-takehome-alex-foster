@@ -49,7 +49,9 @@ export function StubModalTrigger({
         onClick={(event) => {
           if (event.target === dialogRef.current) dialogRef.current?.close();
         }}
-        className="w-[480px] max-w-[90vw] border border-[var(--separator-primary)] bg-surface-primary p-[var(--space-200)] text-content-primary backdrop:bg-black/40"
+        // m-auto: Tailwind's preflight zeroes the UA `margin: auto` that centres
+        // a native dialog, which would pin it to the top-left corner.
+        className="m-auto w-[480px] max-w-[90vw] border border-[var(--separator-primary)] bg-surface-primary p-[var(--space-200)] text-content-primary backdrop:bg-black/40"
       >
         <div className="flex items-start justify-between gap-[var(--space-200)]">
           <div className="flex flex-col gap-[var(--space-50)]">
