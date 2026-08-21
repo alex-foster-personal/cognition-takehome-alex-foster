@@ -1,0 +1,18 @@
+# Build context exclusions. node_modules is rebuilt by npm ci inside the image
+# (better-sqlite3 is a native module and a host build of it is not portable),
+# and data/ must never enter the context or a developer's local database would
+# be baked into the image and defeat the first-boot seed check.
+.git
+.gitignore
+node_modules
+.next
+out
+data
+coverage
+*.db
+*.db-shm
+*.db-wal
+npm-debug.log*
+.DS_Store
+.env*
+!.env.example

@@ -1,0 +1,27 @@
+# compose.yaml - single service, single named volume.
+#
+#   docker compose up --build      first boot creates and seeds the database
+#   docker compose restart         same volume, same rows, no reseed
+#   docker compose down            container removed, volume kept
+#   docker compose down -v         volume removed; the next boot reseeds
+#
+# The volume is named rather than a host bind mount so `down` cannot delete a
+# developer's data by accident and so the database file is not written into the
+# repository working tree.
+
+services:
+  app:
+    build:
+      context: .
+    image: meridian-kyc:local
+    ports:
+      - "3000:3000"
+    volumes:
+      # /app/data is the directory lib/config.ts derives DB_PATH from, given
+      # the image's WORKDIR of /app. Mounting the directory (not the file)
+      # keeps the SQLite -wal and -shm siblings on the same filesystem.
+      - kyc-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  kyc-data:
