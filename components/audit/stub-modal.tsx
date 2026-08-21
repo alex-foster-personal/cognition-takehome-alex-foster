@@ -39,7 +39,7 @@ export function StubModal({ kind, title, open, onClose, children }: StubModalPro
       ref={dialogRef}
       onClose={onClose}
       aria-labelledby={`stub-modal-title-${kind}`}
-      className="w-[520px] max-w-[90vw] border border-[var(--separator-primary)] bg-surface-primary p-0 text-content-primary backdrop:bg-[rgba(0,0,0,0.4)]"
+      className="m-auto w-[520px] max-w-[90vw] border border-[var(--separator-primary)] bg-surface-primary p-0 text-content-primary backdrop:bg-[rgba(0,0,0,0.4)]"
     >
       <div className="border-b border-b-[var(--separator-secondary)] px-[var(--space-200)] py-[var(--space-150)]">
         <p className="notation text-content-secondary">{KIND_LABELS[kind]}</p>
