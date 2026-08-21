@@ -26,12 +26,17 @@ export function DecisionPanel({ caseId, renderedPriorDecisionId, blockedReason }
   // silently re-selected Approve.
   const [selectedAction, setSelectedAction] = useState<DecisionAction>("approve");
   const [reason, setReason] = useState("");
+  // React's form reset clears the radios in the DOM without changing state, so
+  // the group is remounted on every attempt to put the rendered selection back
+  // in step with the value that will actually be submitted.
+  const [attempt, setAttempt] = useState(0);
   const [result, formAction, pending] = useActionState(async (previous: ActionResult, formData: FormData) => {
     const next = await decideCaseAction(previous, formData);
     if (next.status === "success") {
       setSelectedAction("approve");
       setReason("");
     }
+    setAttempt((count) => count + 1);
     return next;
   }, IDLE_RESULT);
   const disabled = blockedReason !== null || pending;
@@ -47,7 +52,7 @@ export function DecisionPanel({ caseId, renderedPriorDecisionId, blockedReason }
       >
         <div className="flex flex-col gap-[var(--space-50)]">
           <span className="label-text">Decision</span>
-          <div className="flex flex-wrap gap-[var(--space-200)]">
+          <div key={attempt} className="flex flex-wrap gap-[var(--space-200)]">
             {ACTIONS.map((action) => (
               <label key={action} className="flex items-center gap-[var(--space-75)]">
                 <input
