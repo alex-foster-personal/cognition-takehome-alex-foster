@@ -116,6 +116,10 @@
   --size-row: 36px; /* --size-base + --space-100; header and grid rows match. */
 
   --focus-ring: 2px dotted var(--accent-700);
+
+  /* Flat surfaces stay flat; only genuinely floating layers (the modal, the
+   * user menu) carry a shadow. Added by S2d for those two layers. */
+  --shadow-overlay: 0 2px 8px rgba(0, 0, 0, 0.24);
 }
 
 @theme inline {
