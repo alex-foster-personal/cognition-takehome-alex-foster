@@ -1,30 +1,45 @@
 "use client";
 
-// TODO S2d owns this. Temporary placeholder for the shared modal primitive
-// (`components/modal/**`, S2d). It exists so this lane can ship the two named
-// audit stubs without waiting for the shell lane, and so the trigger call
-// sites already have the shape S2d will replace: one `<dialog>`, two kinds,
-// no product copy inside the primitive. Delete this file at integration and
-// point the triggers at the frozen modal path.
+// TODO S2d owns this. Temporary stand-in for the frozen modal system at
+// `@/components/modal` (`components/modal/**`, S2d). The exported names and
+// props below are MODAL CONTRACT v1 verbatim, so removing this file at
+// integration is an import swap at the two call sites in
+// `components/audit/audit-stub-actions.tsx` and nothing else. Placeholder
+// removal is an integration gate: do not extend this API.
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
-export type StubModalKind = "not-plumbed" | "not-built";
+export type StubKind = "not-built" | "not-plumbed";
 
-const KIND_LABELS: Record<StubModalKind, string> = {
+export interface ModalDialogProps {
+  open: boolean;
+  onClose: () => void;
+  labelledBy: string;
+  className?: string;
+  children: ReactNode;
+}
+
+export interface StubModalProps {
+  kind: StubKind;
+  title: string;
+  children: ReactNode;
+  /** `not-plumbed` only: the estate system the control would call. */
+  system?: string;
+  open: boolean;
+  onClose: () => void;
+}
+
+export interface StubModalTriggerProps extends Omit<StubModalProps, "open" | "onClose"> {
+  trigger: ReactNode;
+  triggerClassName?: string;
+}
+
+const KIND_LABELS: Record<StubKind, string> = {
   "not-plumbed": "Not plumbed in this environment",
   "not-built": "Not built for demo",
 };
 
-export interface StubModalProps {
-  kind: StubModalKind;
-  title: string;
-  open: boolean;
-  onClose: () => void;
-  children: ReactNode;
-}
-
-export function StubModal({ kind, title, open, onClose, children }: StubModalProps) {
+export function ModalDialog({ open, onClose, labelledBy, className, children }: ModalDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -38,12 +53,28 @@ export function StubModal({ kind, title, open, onClose, children }: StubModalPro
     <dialog
       ref={dialogRef}
       onClose={onClose}
-      aria-labelledby={`stub-modal-title-${kind}`}
-      className="m-auto w-[520px] max-w-[90vw] border border-[var(--separator-primary)] bg-surface-primary p-0 text-content-primary backdrop:bg-[rgba(0,0,0,0.4)]"
+      aria-labelledby={labelledBy}
+      className={[
+        "m-auto w-[520px] max-w-[90vw] border border-[var(--separator-primary)]",
+        "bg-surface-primary p-0 text-content-primary backdrop:bg-[rgba(0,0,0,0.4)]",
+        className ?? "",
+      ].join(" ")}
     >
+      {children}
+    </dialog>
+  );
+}
+
+export function StubModal({ kind, title, children, system, open, onClose }: StubModalProps) {
+  const labelId = useId();
+  return (
+    <ModalDialog open={open} onClose={onClose} labelledBy={labelId}>
       <div className="border-b border-b-[var(--separator-secondary)] px-[var(--space-200)] py-[var(--space-150)]">
-        <p className="notation text-content-secondary">{KIND_LABELS[kind]}</p>
-        <h2 id={`stub-modal-title-${kind}`} className="mt-[var(--space-50)]">
+        <p className="notation text-content-secondary">
+          {KIND_LABELS[kind]}
+          {kind === "not-plumbed" && system ? ` · ${system}` : ""}
+        </p>
+        <h2 id={labelId} className="mt-[var(--space-50)]">
           {title}
         </h2>
       </div>
@@ -59,6 +90,22 @@ export function StubModal({ kind, title, open, onClose, children }: StubModalPro
           Close
         </button>
       </div>
-    </dialog>
+    </ModalDialog>
+  );
+}
+
+export function StubModalTrigger({
+  trigger,
+  triggerClassName,
+  ...modal
+}: StubModalTriggerProps) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className={triggerClassName} onClick={() => setOpen(true)}>
+        {trigger}
+      </button>
+      <StubModal {...modal} open={open} onClose={() => setOpen(false)} />
+    </>
   );
 }
