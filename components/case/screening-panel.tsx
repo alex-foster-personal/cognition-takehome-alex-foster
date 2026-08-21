@@ -1,6 +1,6 @@
 import { Badge } from "@/components/badge";
 import { NotPlumbed } from "@/components/case/section";
-import { StubModal } from "@/components/case/stub-modal";
+import { StubModalTrigger } from "@/components/case/stub-modal";
 import { formatTimestamp, type Tone } from "@/lib/display";
 import type { ScreeningResult } from "@/lib/screening";
 
@@ -35,7 +35,7 @@ export function ScreeningPanel({ result }: { result: ScreeningResult }) {
             environment. No screening has been performed for this applicant, so the absence of hits
             below means nothing was checked - not that the applicant is clear.
           </NotPlumbed>
-          <StubModal trigger="Run screening" title="SENTRY screening — NOT PLUMBED">
+          <StubModalTrigger kind="not-plumbed" system="SENTRY" title="Run screening" trigger="Run screening">
             <p>
               This build has no SENTRY connection. Running screening would call the SENTRY watchlist
               API with the applicant&apos;s name, date of birth, and nationality, and write the
@@ -45,7 +45,7 @@ export function ScreeningPanel({ result }: { result: ScreeningResult }) {
               Nothing was requested and nothing was written. The screening seam returns{" "}
               <span className="font-mono">not_run</span> for every applicant.
             </p>
-          </StubModal>
+          </StubModalTrigger>
         </>
       ) : result.hits.length === 0 ? (
         <p className="text-content-secondary">SENTRY returned no matches for this applicant.</p>

@@ -7,7 +7,7 @@ import { DecisionPanel } from "@/components/case/decision-panel";
 import { PriorDecision } from "@/components/case/prior-decision";
 import { ScreeningPanel } from "@/components/case/screening-panel";
 import { Field, FieldGrid, NotPlumbed, Section } from "@/components/case/section";
-import { StubModal } from "@/components/case/stub-modal";
+import { StubModalTrigger } from "@/components/case/stub-modal";
 import { resolveActor } from "@/app/case/_lib/identity";
 import { canSupersede, capitalise, roleWithArticle } from "@/app/case/_lib/policy";
 import {
@@ -49,6 +49,9 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
 
   const applicant = context.applicant;
   const stale = isStale(kycCase, new Date());
+  // An assignee id that is not in the directory renders as the raw id rather
+  // than being hidden; the case row is real either way.
+  const assignee = users.find((user) => user.id === kycCase.assignedTo) ?? null;
 
   // The same judgement the server action makes; rendered here only so the
   // disabled panel says why. Authorisation happens in app/actions.ts.
@@ -84,7 +87,15 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
               <span className="font-mono">{formatTimestamp(kycCase.slaDueAt)}</span>
             </Field>
             <Field label="Currently assigned">
-              <span className="font-mono">{formatAssignee(kycCase.assignedTo)}</span>
+              {assignee === null ? (
+                <span className="font-mono">{formatAssignee(kycCase.assignedTo)}</span>
+              ) : (
+                <>
+                  {assignee.name}
+                  <span className="text-content-secondary"> · </span>
+                  <span className="font-mono">{assignee.id}</span>
+                </>
+              )}
             </Field>
             <Field label="Acting as">
               {actor === null ? (
@@ -153,7 +164,12 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
           <Section
             title="Documents"
             actions={
-              <StubModal trigger="View documents" title="VAULTHOUSE documents — NOT PLUMBED">
+              <StubModalTrigger
+                kind="not-plumbed"
+                system="VAULTHOUSE"
+                title="Case documents"
+                trigger="View documents"
+              >
                 <p>
                   This case carries a document count of{" "}
                   <span className="font-mono">{kycCase.documentCount}</span>. The files themselves
@@ -164,7 +180,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
                   Meridian stores the count and nothing else — no file names, types, upload dates,
                   or previews exist to show, and none are invented here.
                 </p>
-              </StubModal>
+              </StubModalTrigger>
             }
           >
             <Field label="Documents on file">
@@ -180,14 +196,27 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
             <ApplicantContextPanel currentCaseId={kycCase.id} cases={context.cases} />
           </Section>
 
-          <Section title="Case notes">
+          <Section
+            title="Case notes"
+            actions={
+              <StubModalTrigger kind="not-built" title="Add a case note" trigger="Add note">
+                <p>
+                  Free-text reviewer notes are NOT BUILT FOR DEMO. There is no notes table in this
+                  build, so nothing can be written or read here.
+                </p>
+                <p className="text-content-secondary">
+                  Decision reasons, captured in the audit trail below, are the only narrative record
+                  this environment keeps.
+                </p>
+              </StubModalTrigger>
+            }
+          >
             <p className="text-content-secondary">
               <span className="notation mr-[var(--space-100)] text-content-primary">
                 NOT BUILT FOR DEMO
               </span>
-              Free-text reviewer notes are out of scope for this build. There is no notes table, so
-              nothing can be written or read here. Decision reasons in the audit trail are the only
-              narrative record.
+              No notes exist for this case, and none can be added. Decision reasons in the audit
+              trail are the narrative record.
             </p>
           </Section>
         </div>
