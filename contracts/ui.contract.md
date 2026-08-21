@@ -54,7 +54,8 @@ tokens; do not hardcode hex values in components.
   and fails in a network-blocked build.
 - Global `border-radius: 0` is enforced by a universal reset. The only element
   permitted to opt back in is the shell avatar, via `.avatar-circle`.
-- Focus is a 2px dotted `--content-accent` ring via `:focus-visible`. When
+- Focus is a 2px dotted `--accent-700` (#00457E) ring via `:focus-visible`,
+  per the design brief; it is applied centrally, so no lane re-implements it. When
   checking a focus colour on an element carrying `transition-colors`, sample
   after the transition settles or the computed value will read as the previous
   colour.
@@ -161,6 +162,11 @@ interface User { id: string; name: string; role: Role; email: string }
   empty-but-truthy object (criterion 8).
 - `getLatestDecision` returns the most recent decision by `createdAt`, or `null`.
 - `listAuditEvents` returns events ascending by `createdAt` (criterion 10).
+- Every ordering compares `createdAt`/`updatedAt`/`slaDueAt` as **raw strings**,
+  never as parsed instants. They live in a TEXT column, the oracle orders them
+  with `localeCompare`, and S2a orders them with SQLite's lexicographic
+  `ORDER BY`; the fixture carries non-`Z` offsets for which the two orders
+  disagree.
 - No page or component imports from `db/**` or `lib/db.ts` directly. The seam is
   the only door.
 
@@ -172,6 +178,15 @@ applicant with conflicting DOBs, one applicant holding several cases, stale
 in-review cases past SLA, non-`Z` UTC offsets, a legacy empty-reason decision,
 and superseded analyst decisions). S2a replaces the bodies with SQLite queries
 and changes nothing above.
+
+**Frozen audit sentinels (R24/AC6).** These two `detail` substrings are part of
+the contract, not incidental fixture prose. S2a's seed must carry them forward
+verbatim, and audit-lane assertions may match on them:
+
+| `listAuditEvents({ caseId })` | Exact substring that must appear in some `detail` |
+|---|---|
+| `case-supervisor-decided` | `needs a second look` |
+| `case-analyst-decided` | `flagged for supervisor review` |
 
 ---
 

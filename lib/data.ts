@@ -255,6 +255,17 @@ function buildFixture(): FixtureState {
     decidedByRole: "supervisor",
     createdAt: iso(-9, 14, "Z"),
   });
+  // Frozen sentinel (R24/AC6): the exact phrase "needs a second look" must be
+  // reachable through listAuditEvents({ caseId: "case-supervisor-decided" }).
+  addAudit({
+    id: "aud-fixture-0001a",
+    caseId: "case-supervisor-decided",
+    actorUserId: "analyst-1",
+    actorRole: "analyst",
+    eventType: "case_assigned",
+    detail: "reassigned to supervisor-1: high-risk exposure, needs a second look",
+    createdAt: iso(-11, 9, "Z"),
+  });
   addAudit({
     id: "aud-fixture-0001",
     caseId: "case-supervisor-decided",
@@ -284,6 +295,17 @@ function buildFixture(): FixtureState {
     decidedByUserId: "analyst-1",
     decidedByRole: "analyst",
     createdAt: iso(-14, 11, "Z"),
+  });
+  // Frozen sentinel (R24/AC6): the exact phrase "flagged for supervisor review"
+  // must be reachable through listAuditEvents({ caseId: "case-analyst-decided" }).
+  addAudit({
+    id: "aud-fixture-0002a",
+    caseId: "case-analyst-decided",
+    actorUserId: "analyst-1",
+    actorRole: "analyst",
+    eventType: "case_viewed",
+    detail: "adverse-media hit reviewed and flagged for supervisor review",
+    createdAt: iso(-16, 10, "Z"),
   });
   addAudit({
     id: "aud-fixture-0002",
@@ -496,12 +518,11 @@ function compareCases(a: KycCase, b: KycCase, sort: CaseSort): number {
   if (sort.field === "riskLevel") {
     return (RISK_ORDER[a.riskLevel] - RISK_ORDER[b.riskLevel]) * direction;
   }
-  const left = a[sort.field];
-  const right = b[sort.field];
-  if (sort.field === "createdAt" || sort.field === "updatedAt" || sort.field === "slaDueAt") {
-    return (new Date(left).getTime() - new Date(right).getTime()) * direction;
-  }
-  return left.localeCompare(right) * direction;
+  // Timestamps compare as raw strings, not as parsed instants: they are stored
+  // in a TEXT column, the oracle orders them with `localeCompare`, and S2a will
+  // order them with SQLite's lexicographic ORDER BY. The fixture carries
+  // non-`Z` offsets, for which the two orders genuinely disagree.
+  return a[sort.field].localeCompare(b[sort.field]) * direction;
 }
 
 // ---------------------------------------------------------------------------
@@ -532,8 +553,10 @@ export async function getCase(caseId: string): Promise<KycCase | null> {
 export async function getLatestDecision(caseId: string): Promise<Decision | null> {
   const forCase = fixture.decisions.filter((decision) => decision.caseId === caseId);
   if (forCase.length === 0) return null;
+  // Raw-string comparison, as everywhere else in the seam; ties resolve to the
+  // most recently appended row, which is what a SQLite id tiebreak would give.
   const latest = forCase.reduce((best, candidate) =>
-    new Date(candidate.createdAt).getTime() >= new Date(best.createdAt).getTime() ? candidate : best,
+    candidate.createdAt.localeCompare(best.createdAt) >= 0 ? candidate : best,
   );
   return { ...latest };
 }
@@ -544,7 +567,7 @@ export async function getApplicantContext(applicantId: string): Promise<Applican
   const cases = fixture.cases
     .filter((kycCase) => kycCase.applicantId === applicantId)
     .map((row) => ({ ...row }))
-    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   return { applicant: applicant ? { ...applicant } : null, cases };
 }
 
@@ -559,7 +582,7 @@ export async function listAuditEvents(filters?: AuditFilters): Promise<AuditEven
       return true;
     })
     .map((event) => ({ ...event }))
-    .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
 
 export async function listUsers(): Promise<User[]> {
