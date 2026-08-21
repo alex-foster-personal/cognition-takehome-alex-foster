@@ -117,9 +117,12 @@ export function DataGrid<Row>({
                   // on one row resolve by stylesheet order, not by intent, so
                   // the tone class is dropped while the row is selected.
                   tone && !isSelected ? ROW_TONE_CLASSES[tone] : "",
+                  // Every row reserves the selection border so selecting one
+                  // recolours 2px rather than adding it and nudging the grid.
+                  "border-y",
                   isSelected
-                    ? "bg-selectable-selected border-y border-y-[var(--accent-500)]"
-                    : "hover:bg-selectable-hover",
+                    ? "bg-selectable-selected border-y-[var(--accent-500)]"
+                    : "border-y-transparent hover:bg-selectable-hover",
                   onRowClick ? "cursor-pointer" : "",
                 ].join(" ")}
               >

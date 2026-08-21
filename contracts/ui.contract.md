@@ -97,6 +97,8 @@ export interface DataGridProps<Row> {
   so figures line up in PT Mono.
 - `emptyMessage` renders instead of an empty body. A grid never renders zero
   rows silently.
+- Every row carries a transparent 2px `border-y` reservation so selecting a row
+  recolours the border instead of adding height and shifting the grid.
 - Selection outranks `rowTone`: a selected row shows the selection blue and the
   accent top/bottom border, never the tone tint. Lanes must not re-add a tone
   background on a selected row.
