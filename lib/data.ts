@@ -200,7 +200,8 @@ function buildFixture(): FixtureState {
   applicants.push({
     id: "app-0021",
     fullName: "David Berg",
-    dateOfBirth: "1962-07-08",
+    // One day after app-0016's generated 1985-07-16, which is the hazard.
+    dateOfBirth: "1985-07-17",
     nationality: "DE",
     email: "d.berg.2@example.test",
   });
@@ -303,8 +304,8 @@ function buildFixture(): FixtureState {
     caseId: "case-analyst-decided",
     actorUserId: "analyst-1",
     actorRole: "analyst",
-    eventType: "case_viewed",
-    detail: "adverse-media hit reviewed and flagged for supervisor review",
+    eventType: "case_assigned",
+    detail: "assigned to analyst-1: adverse-media hit flagged for supervisor review",
     createdAt: iso(-16, 10, "Z"),
   });
   addAudit({
