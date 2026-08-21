@@ -63,3 +63,18 @@ These are the build's decisions. The rules the code is held to live in `contract
 **Reason for keeping the members.** Deleting them would edit a frozen contract for cosmetics (decision 3), and the reservation carries information a deletion would destroy: these are the two event types a production deployment is expected to add, and the type already has room for them.
 
 **Given up.** A type whose members are all reachable, which is a real cost - a reader of `contracts/types.ts` alone cannot tell that half the union is unreachable, and a naive exhaustive `switch` will carry two branches that never execute. The compensating control is that both the type's own contract file and this record say so in the same words.
+
+## The rebuild, measured
+
+The from-scratch Devin rebuild ran against the frozen harness on Fri 21 Aug 2026. The numbers that matter for a build-vs-buy decision, measured rather than estimated:
+
+- Oracle pass rate: 14/14 acceptance tests on a suite the builder never saw, held across three consecutive runs (full suite 36/36). The scaffold baseline was 13 passed / 1 skipped; the skip converted to a pass at the SQLite swap exactly as the contract specified.
+- Merge cost: zero textual conflicts across seven parallel lanes - no file was touched by two lanes, so integration was the designed one-file resolver swap plus a documentation re-verification pass, not conflict resolution.
+- Compute: [PENDING - M ACUs / $X from the org usage page; the run consumed the remaining ACU pool].
+- Wall time: 2h 27m from the scaffold session's first prompt (13:37) to a green integrated suite on main (16:04), with one human-review round of all seven lanes in between.
+
+One app is a sample of one, and the harness cost is front-loaded - contracts, seed, and acceptance suite were built before Devin wrote a line. The honest unit economics are therefore the marginal numbers: apps two onward reuse the harness pattern and pay only the build cost above.
+
+## How this was produced
+
+I used a SotA model and harness in support mode to keep everything moving quickly - drafting, research, screenshot passes, review punch lists, and this document included. The decisions themselves, the scope calls, and every figure quoted are mine and were checked by me. The Devin runs that produced the rebuild numbers above were driven from a written prompt plan with human review between stages, not fire-and-forget; the integration step (the resolver swap and the post-merge documentation re-verification) was executed by the supporting harness under that same review.
