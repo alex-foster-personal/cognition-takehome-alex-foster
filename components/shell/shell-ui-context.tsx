@@ -20,8 +20,3 @@ export function useShellUi(): ShellUi {
   }
   return value;
 }
-
-/** Stable anchor id for a system row in the integration status panel. */
-export function systemAnchorId(systemId: string): string {
-  return `integration-system-${systemId.toLowerCase()}`;
-}

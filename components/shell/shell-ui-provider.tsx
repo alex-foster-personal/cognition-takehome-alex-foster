@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState, type ReactNode } from "react";
 import type { ExternalSystem } from "./external-systems";
 import { IntegrationStatusDialog } from "./integration-status";
 import { ShellUiContext } from "./shell-ui-context";
+import { toSystemId } from "./system-id";
 
 export function ShellUiProvider({
   systems,
@@ -16,7 +17,9 @@ export function ShellUiProvider({
   const [open, setOpen] = useState(false);
 
   const openIntegrationStatus = useCallback((systemId?: string) => {
-    setFocusSystemId(systemId ? systemId.toLowerCase() : undefined);
+    // Same normalization the contract parser uses for row ids, or a two-word
+    // system name would open the panel with nothing highlighted.
+    setFocusSystemId(systemId ? toSystemId(systemId) : undefined);
     setOpen(true);
   }, []);
 

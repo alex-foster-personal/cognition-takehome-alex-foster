@@ -4,7 +4,7 @@ import { useEffect, useId, useRef } from "react";
 import { Badge } from "@/components/badge";
 import { ModalDialog } from "@/components/modal";
 import type { ExternalSystem } from "./external-systems";
-import { systemAnchorId } from "./shell-ui-context";
+import { systemAnchorId } from "./system-id";
 
 // Every NOT-PLUMBED modal in the app deep-links here. Without this panel the
 // stubs are a dozen unrelated excuses; with it they are one documented

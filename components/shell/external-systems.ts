@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { cache } from "react";
+import { toSystemId } from "./system-id";
 
 // The integration status panel is rendered FROM the frozen contract, not from
 // a second hand-maintained copy of it. contracts/external-systems.contract.md
@@ -25,13 +26,6 @@ const SECTION_3 = /^##\s+3\.\s+Not plumbed in this demo\s*$/m;
 const NEXT_SECTION = /^##\s+/m;
 const ROW = /^\|\s*(.+?)\s*\|\s*(.+?)\s*\|\s*$/;
 
-function toId(name: string): string {
-  return name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-}
-
 function parseSystems(markdown: string): ExternalSystem[] {
   const start = markdown.search(SECTION_3);
   if (start === -1) return [];
@@ -53,7 +47,7 @@ function parseSystems(markdown: string): ExternalSystem[] {
       .trim();
 
     systems.push({
-      id: toId(name),
+      id: toSystemId(name),
       name,
       qualifier: qualifierMatch ? qualifierMatch[1] : null,
       state: /^out of scope/i.test(status) ? "out-of-scope" : "not-plumbed",
