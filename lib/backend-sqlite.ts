@@ -56,6 +56,13 @@ export const ACTION_TO_STATUS: Record<DecisionAction, CaseStatus> = {
   escalate: "escalated",
 };
 
+/** "reject" + "d" is "rejectd"; audit detail is user-visible prose. */
+const ACTION_PAST_TENSE: Record<DecisionAction, string> = {
+  approve: "approved",
+  reject: "rejected",
+  escalate: "escalated",
+};
+
 // ---------------------------------------------------------------------------
 // Row mapping
 // ---------------------------------------------------------------------------
@@ -119,10 +126,8 @@ function toApplicant(row: ApplicantRow): Applicant {
 
 /**
  * Filtering happens in SQL, including the free-text query, which matches the
- * case id or the applicant's name case-insensitively. SQLite's `LIKE` is
- * ASCII-only for case folding, so the comparison is done on `lower()` of both
- * sides - seed/ODDITIES.md's non-Latin names would otherwise match
- * inconsistently depending on the user's capitalisation.
+ * case id or the applicant's name case-insensitively for ASCII text, and by
+ * exact substring for everything SQLite's ASCII-only `lower()` cannot fold.
  */
 function caseFilterConditions(filters: CaseFilters): SQL[] {
   const conditions: SQL[] = [];
@@ -219,8 +224,11 @@ function latestDecisionRow(conn: DbConnection, caseId: string): DecisionRow | un
     .select()
     .from(decisions)
     .where(eq(decisions.caseId, caseId))
-    // `id` breaks ties: decision ids are allocated in insertion order, so the
-    // later row wins when two decisions share a timestamp.
+    // `id` breaks ties so the result is at least stable when two decisions
+    // share a timestamp. Seed ids are sequential, so the later row wins there;
+    // runtime ids are UUIDs, where the tiebreak is arbitrary but deterministic
+    // - and unreachable in practice, since the optimistic-concurrency guard
+    // rejects a second write against the same prior decision.
     .orderBy(desc(decisions.createdAt), desc(decisions.id))
     .limit(1)
     .get();
@@ -498,7 +506,7 @@ export function createSqliteBackend(conn: DbConnection): KycBackend {
           reason: input.reason,
           actorUserId: input.actingUserId,
           actorRole: input.actingRole,
-          auditDetail: `${input.action}d with reason: ${input.reason.trim()}`,
+          auditDetail: `${ACTION_PAST_TENSE[input.action]} with reason: ${input.reason.trim()}`,
           expectedPriorDecisionId: latest?.id ?? null,
         },
         new Date().toISOString(),

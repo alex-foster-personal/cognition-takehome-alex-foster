@@ -46,6 +46,13 @@ const TERMINAL_STATUS_TARGETS: readonly { status: CaseStatus; count: number }[] 
   { status: "escalated", count: 102 },
 ];
 
+/** "reject" + "d" is "rejectd"; audit detail is user-visible prose. */
+const ACTION_PAST_TENSE: Record<DecisionAction, string> = {
+  approve: "approved",
+  reject: "rejected",
+  escalate: "escalated",
+};
+
 const ACTION_FOR_STATUS: Partial<Record<CaseStatus, DecisionAction>> = {
   approved: "approve",
   rejected: "reject",
@@ -623,7 +630,7 @@ export function generateSeedData(includeAcceptanceAnchors: boolean): SeedData {
         actorUserId: pending.userId,
         actorRole: pending.role,
         eventType: "decision_made",
-        detail: `${pending.action}d with reason: ${reason}`,
+        detail: `${ACTION_PAST_TENSE[pending.action]} with reason: ${reason}`,
         createdAt: pending.createdAt,
       });
       if (
@@ -675,7 +682,7 @@ export function generateSeedData(includeAcceptanceAnchors: boolean): SeedData {
       throw new Error(`[seed] no audit row found for legacy decision ${decision.id}.`);
     }
     auditEvents[auditPosition].detail =
-      `${decision.action}d (legacy record, decided before the mandatory-reason rule)`;
+      `${ACTION_PAST_TENSE[decision.action]} (legacy record, decided before the mandatory-reason rule)`;
   }
 
   const data: SeedData = {
