@@ -20,12 +20,18 @@ export interface DecisionPanelProps {
 }
 
 export function DecisionPanel({ caseId, renderedPriorDecisionId, blockedReason }: DecisionPanelProps) {
-  // Controlled, so a refusal (blank, stale, or out-of-rank) leaves the typed
-  // reason on screen instead of Next's post-action form reset discarding it.
+  // Controlled, so a refusal (blank, stale, or out-of-rank) leaves the chosen
+  // outcome and the typed reason on screen. React resets the form once the
+  // action resolves, which would otherwise pair a preserved reason with a
+  // silently re-selected Approve.
+  const [selectedAction, setSelectedAction] = useState<DecisionAction>("approve");
   const [reason, setReason] = useState("");
   const [result, formAction, pending] = useActionState(async (previous: ActionResult, formData: FormData) => {
     const next = await decideCaseAction(previous, formData);
-    if (next.status === "success") setReason("");
+    if (next.status === "success") {
+      setSelectedAction("approve");
+      setReason("");
+    }
     return next;
   }, IDLE_RESULT);
   const disabled = blockedReason !== null || pending;
@@ -49,7 +55,8 @@ export function DecisionPanel({ caseId, renderedPriorDecisionId, blockedReason }
                   name="action"
                   value={action}
                   required
-                  defaultChecked={action === "approve"}
+                  checked={selectedAction === action}
+                  onChange={() => setSelectedAction(action)}
                   className="accent-[var(--accent-500)]"
                 />
                 {formatAction(action)}
