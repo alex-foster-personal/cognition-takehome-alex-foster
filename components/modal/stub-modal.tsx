@@ -29,50 +29,73 @@ export interface StubModalProps {
   children: ReactNode;
   /** NOT-PLUMBED only: the upstream system this deep-links to, e.g. "BEACON". */
   system?: string;
+  /**
+   * NOT-BUILT only: the estate systems the real app would call, named as
+   * contracts/external-systems.contract.md names them. One line maps a greyed
+   * entry to the estate it would live in.
+   */
+  wouldCall?: readonly string[];
   open: boolean;
   onClose: () => void;
 }
 
-const KIND_COPY: Record<StubKind, { eyebrow: string; summary: string }> = {
-  "not-built": {
-    eyebrow: "NOT BUILT FOR DEMO",
-    summary: "Out of scope for this proof of concept, not out of scope for the product.",
-  },
-  "not-plumbed": {
-    eyebrow: "NOT PLUMBED IN THIS ENVIRONMENT",
-    summary: "Built in this app. The upstream Meridian system is not connected here.",
-  },
+const EYEBROW: Record<StubKind, string> = {
+  "not-built": "NOT BUILT FOR DEMO",
+  "not-plumbed": "NOT PLUMBED IN THIS ENVIRONMENT",
 };
 
-export function StubModal({ kind, title, children, system, open, onClose }: StubModalProps) {
+export function StubModal({
+  kind,
+  title,
+  children,
+  system,
+  wouldCall,
+  open,
+  onClose,
+}: StubModalProps) {
   const headingId = useId();
   const shellUi = useShellUi();
   const isPlumbing = kind === "not-plumbed";
 
+  // The kind is carried by the whole panel, not a header band: with colour
+  // removed a tinted strip and a tinted strip are the same picture, and the
+  // full-height left rule is what still reads.
   return (
-    <ModalDialog open={open} onClose={onClose} labelledBy={headingId}>
-      <div
-        className={
-          isPlumbing
-            ? "border-l-2 border-l-info-base bg-info-tint p-[var(--space-200)]"
-            : "bg-neutral-tint p-[var(--space-200)]"
-        }
-      >
+    <ModalDialog
+      open={open}
+      onClose={onClose}
+      labelledBy={headingId}
+      className={
+        isPlumbing ? "border-l-2 border-l-info-base bg-info-tint" : "bg-neutral-tint"
+      }
+    >
+      <div className="flex items-baseline justify-between gap-[var(--space-200)] p-[var(--space-200)] pb-0">
         <p className={`notation ${isPlumbing ? "text-info-text" : "text-neutral-text"}`}>
-          {KIND_COPY[kind].eyebrow}
+          {EYEBROW[kind]}
         </p>
-        <h2
-          id={headingId}
-          className={`mt-[var(--space-50)] ${isPlumbing ? "text-info-text" : "text-neutral-text"}`}
-        >
-          {title}
-        </h2>
-        <p className="mt-[var(--space-50)] label-text font-normal">{KIND_COPY[kind].summary}</p>
+        <button type="button" className="notation text-content-secondary" onClick={onClose}>
+          CLOSE
+        </button>
       </div>
+
+      <h2
+        id={headingId}
+        className={`px-[var(--space-200)] pt-[var(--space-50)] ${
+          isPlumbing ? "text-info-text" : "text-neutral-text"
+        }`}
+      >
+        {title}
+      </h2>
 
       <div className="space-y-[var(--space-150)] p-[var(--space-200)]">{children}</div>
 
-      <div className="flex items-center justify-between gap-[var(--space-200)] border-t border-separator-tertiary p-[var(--space-200)]">
+      {!isPlumbing && wouldCall && wouldCall.length > 0 ? (
+        <p className="notation px-[var(--space-200)] pb-[var(--space-150)] text-content-secondary">
+          WOULD CALL {wouldCall.join(", ")}
+        </p>
+      ) : null}
+
+      <div className="border-t border-separator-tertiary p-[var(--space-200)]">
         {isPlumbing ? (
           <button
             type="button"
@@ -94,9 +117,6 @@ export function StubModal({ kind, title, children, system, open, onClose }: Stub
             Key decisions &rarr; docs/DECISIONS.md
           </a>
         )}
-        <button type="button" className="action-text border border-separator-secondary bg-surface-primary px-[var(--space-150)] py-[var(--space-50)]" onClick={onClose}>
-          Close
-        </button>
       </div>
     </ModalDialog>
   );

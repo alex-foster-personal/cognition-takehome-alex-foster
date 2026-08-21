@@ -46,12 +46,9 @@ export function Sidebar() {
       aria-label="Meridian internal estate"
       className="flex w-[280px] shrink-0 flex-col border-r border-separator-secondary bg-surface-primary"
     >
-      <div className="border-b border-separator-secondary px-[var(--space-150)] py-[var(--space-100)]">
+      <div className="flex items-baseline justify-between border-b border-separator-secondary px-[var(--space-150)] py-[var(--space-100)]">
         <p className="notation text-content-secondary">MERIDIAN INTERNAL ESTATE</p>
-        <p className="label-text mt-[var(--space-25)] font-normal">
-          {ESTATE_APP_COUNT} tools. One of them is this app; the other {ESTATE_APP_COUNT - 1} are
-          the estate this build argues about.
-        </p>
+        <p className="notation text-content-secondary">{ESTATE_APP_COUNT} TOOLS</p>
       </div>
 
       <div className="flex-1 overflow-y-auto py-[var(--space-100)]">
@@ -81,6 +78,7 @@ export function Sidebar() {
                     <StubModalTrigger
                       kind={entry.modal?.kind ?? "not-built"}
                       title={entry.label}
+                      wouldCall={entry.modal?.wouldCall}
                       trigger={
                         <>
                           <span className="text-content-secondary">{entry.label}</span>
