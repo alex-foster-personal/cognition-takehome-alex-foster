@@ -80,7 +80,9 @@ else
   else
     echo "[entrypoint] $DB_FILE absent - creating schema and seeding once."
   fi
-  # A failure here stops the container rather than serving an empty queue.
+  # A failure here aborts the boot rather than serving an empty queue. Under
+  # compose's restart: unless-stopped that surfaces as a restart loop, which is
+  # the intended loud failure: read the logs, do not expect a running app.
   npm run db:reset
   touch "$INIT_MARKER"
 fi
