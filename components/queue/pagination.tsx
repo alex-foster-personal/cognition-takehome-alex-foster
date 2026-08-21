@@ -8,6 +8,8 @@ import { queueHref, type QueueQuery } from "./query";
 
 interface PaginationProps {
   query: QueueQuery;
+  /** The page actually rendered, which the page component clamps to `pageCount`. */
+  page: number;
   /** 1-based index of the first row on this page; 0 when there are none. */
   from: number;
   to: number;
@@ -18,8 +20,7 @@ interface PaginationProps {
 const linkClass =
   "border border-[var(--separator-tertiary)] px-[var(--space-100)] py-[var(--space-25)] no-underline hover:bg-selectable-hover";
 
-export function QueuePagination({ query, from, to, total, pageCount }: PaginationProps) {
-  const page = query.page;
+export function QueuePagination({ query, page, from, to, total, pageCount }: PaginationProps) {
   return (
     <div className="flex items-center justify-between border-t border-t-[var(--separator-tertiary)] bg-surface-primary px-[var(--space-100)] py-[var(--space-100)]">
       <p className="label-text">
@@ -27,7 +28,7 @@ export function QueuePagination({ query, from, to, total, pageCount }: Paginatio
       </p>
       <nav aria-label="Pagination" className="flex items-center gap-[var(--space-100)]">
         <span className="label-text">
-          page {Math.min(page, Math.max(pageCount, 1))} of {Math.max(pageCount, 1)}
+          page {page} of {Math.max(pageCount, 1)}
         </span>
         {page > 1 ? (
           <Link href={queueHref(query, { page: page - 1 })} className={linkClass} rel="prev">

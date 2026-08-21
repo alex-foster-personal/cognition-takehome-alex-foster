@@ -69,6 +69,12 @@ function first(raw: string | string[] | undefined): string {
   return values(raw)[0] ?? "";
 }
 
+/** Free text is taken whole: unlike the enum params it may contain commas. */
+function text(raw: string | string[] | undefined): string {
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  return value?.trim() ?? "";
+}
+
 export function parseQueueQuery(params: RawSearchParams): QueueQuery {
   const status = values(params.status).filter((value): value is CaseStatus =>
     (STATUSES as readonly string[]).includes(value),
@@ -77,7 +83,7 @@ export function parseQueueQuery(params: RawSearchParams): QueueQuery {
     (RISKS as readonly string[]).includes(value),
   );
   const assignee = first(params.assignee) || null;
-  const query = first(params.q);
+  const query = text(params.q);
 
   const sortField = first(params.sort);
   const direction = first(params.dir) === "asc" ? "asc" : "desc";

@@ -100,6 +100,7 @@ export default async function QueuePage({
         />
         <QueuePagination
           query={query}
+          page={page}
           from={total === 0 ? 0 : start + 1}
           to={start + rows.length}
           total={total}
