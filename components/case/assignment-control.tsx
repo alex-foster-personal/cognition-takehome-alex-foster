@@ -57,6 +57,12 @@ export function AssignmentControl({
         </button>
       </fieldset>
 
+      {blockedReason !== null ? (
+        <p role="status" className="text-content-secondary">
+          {blockedReason}
+        </p>
+      ) : null}
+
       {result.status === "idle" ? null : (
         <p
           role="status"
