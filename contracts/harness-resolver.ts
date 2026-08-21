@@ -3,54 +3,34 @@
 // oracle runs against. tests/acceptance/*.test.ts never import an
 // implementation directly - they call getBackend() from here.
 //
-// AS SHIPPED in this bundle, the oracle is registered against the
-// self-contained in-memory reference backend (tests/reference-backend.ts).
-// Once the scaffold session has installed the toolchain, `npm test` must be
-// green against this registration before any product code exists - that
-// green run is the baseline that proves the oracle itself works in this
-// repo. While this registration is active, the one acceptance test that
-// exercises the optional attemptRawAuditMutation capability skips itself
-// (the in-memory backend has no raw database to attack). That skip is
-// expected, and it disappears when a raw-DB-capable backend is registered.
+// SWAPPED AT INTEGRATION. The oracle now runs against the real SQLite
+// implementation (lib/backend-sqlite.ts) rather than the in-memory reference
+// backend the bundle shipped with. This is the one-file change BUILD-PLAN.md
+// section 5-P2b reserved for the integration session: contracts/harness.ts and
+// tests/acceptance/*.test.ts are untouched, and the same suite that was green
+// against the reference backend is now the proof that the product code holds.
 //
-// ONE-FILE-CHANGE INSTRUCTION: to point the oracle at a real
-// implementation, replace the import and the registerBackend() call below
-// with the implementation's factory. Nothing in contracts/harness.ts or
-// tests/acceptance/*.test.ts changes - this file is the only edit, and the
-// integration session owns making it. The SQLite-backed registration the
-// integration session swaps in looks like this (kept here, commented, as
-// documentation of the swap mechanism):
+// tests/reference-backend.ts is deliberately left in the tree: it is what the
+// oracle was calibrated against, and re-registering it here is the way to tell
+// an oracle bug apart from an implementation bug.
 //
-//   import fs from "node:fs";
-//   import path from "node:path";
-//   import { randomUUID } from "node:crypto";
-//   import { createDbConnection } from "../lib/db";
-//   import { createSqliteBackend } from "../lib/backend-sqlite";
-//   import { TEST_DB_PATH } from "../lib/config";
-//
-//   // Each acceptance test FILE gets its own throwaway copy of the
-//   // pristine, pre-seeded test DB built once by
-//   // tests/setup/global-setup.ts (which checkpoints the WAL before the
-//   // file is copied), so vitest's per-file module isolation stays
-//   // meaningful against a persisted SQLite file.
-//   function copyPristineTestDb(): string {
-//     const dir = path.dirname(TEST_DB_PATH);
-//     const base = path.basename(TEST_DB_PATH, ".db");
-//     const perFilePath = path.join(dir, `${base}.${process.pid}.${randomUUID()}.db`);
-//     fs.copyFileSync(TEST_DB_PATH, perFilePath);
-//     return perFilePath;
-//   }
-//
-//   registerBackend(createSqliteBackend(createDbConnection(copyPristineTestDb())));
+// Registering a raw-DB-capable backend also un-skips the one acceptance test
+// that exercises the optional attemptRawAuditMutation capability, so the
+// baseline moves from 13 passed / 1 skipped to 14 passed / 0 skipped. The
+// append-only trigger (db/triggers.sql) is now actually attacked rather than
+// assumed.
 
-import {
-  registerBackend,
-  getRegisteredBackend,
-  type KycBackend,
-} from "./harness";
-import { createReferenceBackend } from "../tests/reference-backend";
+import { registerBackend, getRegisteredBackend, type KycBackend } from "./harness";
+import { copyPristineTestDb, createDbConnection } from "../lib/db";
+import { createSqliteBackend } from "../lib/backend-sqlite";
 
-registerBackend(createReferenceBackend());
+// Each acceptance test FILE gets its own throwaway copy of the pristine,
+// pre-seeded test DB built once by tests/setup/global-setup.ts (which
+// checkpoints the WAL before the file is copied), so vitest's per-file module
+// isolation stays meaningful against a persisted SQLite file. The copy helper
+// lives in lib/db.ts because the application data seam needs exactly the same
+// isolation when a lane suite reaches it directly.
+registerBackend(createSqliteBackend(createDbConnection(copyPristineTestDb())));
 
 export function getBackend(): KycBackend {
   return getRegisteredBackend();

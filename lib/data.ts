@@ -35,7 +35,11 @@ import {
   queryUsers,
   updateAssignment,
 } from "@/lib/backend-sqlite";
-import { createDbConnection, type DbConnection } from "@/lib/db";
+import {
+  createDbConnection,
+  resolveAppDbPath,
+  type DbConnection,
+} from "@/lib/db";
 
 // ---------------------------------------------------------------------------
 // Shared shapes
@@ -48,7 +52,8 @@ export interface User {
   email: string;
 }
 
-export type CaseSortField = "createdAt" | "updatedAt" | "slaDueAt" | "riskLevel" | "status" | "id";
+export type CaseSortField =
+  "createdAt" | "updatedAt" | "slaDueAt" | "riskLevel" | "status" | "id";
 
 export interface CaseSort {
   field: CaseSortField;
@@ -138,7 +143,7 @@ const ACTION_TO_STATUS: Record<DecisionAction, CaseStatus> = {
 let connection: DbConnection | null = null;
 
 function getConnection(): DbConnection {
-  connection ??= createDbConnection();
+  connection ??= createDbConnection(resolveAppDbPath());
   return connection;
 }
 
@@ -163,7 +168,10 @@ function toWriteError(error: unknown): unknown {
  * is ever added, is an explicit parameter plus a total (contracts/CONTRACT.md
  * criterion 6). Filtering and ordering both happen in SQL.
  */
-export async function listCases(filters: CaseFilters, sort?: CaseSort): Promise<KycCase[]> {
+export async function listCases(
+  filters: CaseFilters,
+  sort?: CaseSort,
+): Promise<KycCase[]> {
   return queryCases(getConnection(), filters, sort ?? DEFAULT_CASE_SORT);
 }
 
@@ -173,12 +181,16 @@ export async function getCase(caseId: string): Promise<KycCase | null> {
 }
 
 /** The most recent decision by `createdAt`, or `null` when there is none. */
-export async function getLatestDecision(caseId: string): Promise<Decision | null> {
+export async function getLatestDecision(
+  caseId: string,
+): Promise<Decision | null> {
   return queryLatestDecision(getConnection(), caseId);
 }
 
 /** The applicant plus every case linked to them, newest first. */
-export async function getApplicantContext(applicantId: string): Promise<ApplicantContext> {
+export async function getApplicantContext(
+  applicantId: string,
+): Promise<ApplicantContext> {
   const conn = getConnection();
   const [applicant, cases] = await Promise.all([
     queryApplicant(conn, applicantId),
@@ -188,7 +200,9 @@ export async function getApplicantContext(applicantId: string): Promise<Applican
 }
 
 /** Audit history, always ascending by `createdAt` (criterion 10). */
-export async function listAuditEvents(filters?: AuditFilters): Promise<AuditEvent[]> {
+export async function listAuditEvents(
+  filters?: AuditFilters,
+): Promise<AuditEvent[]> {
   return queryAuditEvents(getConnection(), filters);
 }
 
@@ -234,7 +248,9 @@ export async function commitDecision(write: DecisionWrite): Promise<Decision> {
  * One transaction: update `assignedTo` and `updatedAt`, then append exactly
  * one `case_assigned` audit row.
  */
-export async function commitAssignment(write: AssignmentWrite): Promise<KycCase> {
+export async function commitAssignment(
+  write: AssignmentWrite,
+): Promise<KycCase> {
   try {
     return await updateAssignment(
       getConnection(),
