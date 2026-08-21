@@ -1,19 +1,18 @@
+import Link from "next/link";
 import type { CaseStatus, RiskLevel } from "@/contracts/types";
 import type { User } from "@/lib/data";
 import { formatRisk, formatStatus } from "@/lib/display";
+import { chipClass } from "./chip";
 import { queueHref, UNASSIGNED, type QueueQuery } from "./query";
 
-// Filters are a plain GET form: submitting rewrites the URL, the server
-// re-reads it, and `listCases` runs again with the new filters. There is no
-// client copy of the filter state to keep in sync, which is also why this lane
-// needs no prop-to-state effect.
+// Facets are toggle chips, not a form: one click is one URL, the server
+// re-reads it, and `listCases` runs again. There is no Apply (a filter you
+// picked but have not submitted is a lie about what is on screen), no Clear
+// (turning the last chip off is the same gesture), and no native checkbox
+// chrome, which is the only place on the page that would draw its own box.
 //
-// The inputs are uncontrolled, so a soft navigation that changes the query
-// without remounting them (clicking a preset) would leave the browser's own
-// input state showing the previous filters, and the next Apply would submit
-// them. Keying the form on the query it was rendered from makes React discard
-// and rebuild the inputs whenever that query changes - the reconciliation
-// equivalent of the reload that already fixes it, and not a state sync.
+// The chips are the same object as the quick views above them, because they
+// are the same act: rewrite the query string.
 
 const STATUS_OPTIONS: readonly CaseStatus[] = [
   "open",
@@ -25,104 +24,124 @@ const STATUS_OPTIONS: readonly CaseStatus[] = [
 
 const RISK_OPTIONS: readonly RiskLevel[] = ["high", "medium", "low"];
 
-const fieldClass =
-  "h-[var(--size-base)] w-full border border-[var(--separator-secondary)] bg-surface-primary px-[var(--space-100)]";
+/** Toggle one value in a multi-select facet, leaving the rest of the query. */
+function toggle<T extends string>(selected: readonly T[], value: T): T[] {
+  return selected.includes(value)
+    ? selected.filter((entry) => entry !== value)
+    : [...selected, value];
+}
+
+function FacetRow({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex items-center gap-[var(--space-100)]">
+      <span className="notation w-[64px] shrink-0 text-content-secondary">{label}</span>
+      <div className="flex flex-wrap items-center gap-[var(--space-50)]">{children}</div>
+    </div>
+  );
+}
 
 export function FilterPanel({ query, users }: { query: QueueQuery; users: readonly User[] }) {
-  return (
-    <form
-      key={queueHref(query, { page: 1 })}
-      method="get"
-      action="/queue"
-      className="surface-panel flex flex-wrap items-end gap-[var(--space-200)]"
+  const chip = (label: string, active: boolean, href: string) => (
+    <Link
+      key={label}
+      href={href}
+      aria-current={active ? "true" : undefined}
+      className={chipClass(active)}
     >
-      <fieldset className="border-0 p-0">
-        <legend className="label-text">Status</legend>
-        <div className="mt-[var(--space-50)] flex gap-[var(--space-150)]">
-          {STATUS_OPTIONS.map((status) => (
-            <label key={status} className="flex items-center gap-[var(--space-50)]">
-              <input
-                type="checkbox"
-                name="status"
-                value={status}
-                defaultChecked={query.status.includes(status)}
-              />
-              {formatStatus(status)}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      {label}
+    </Link>
+  );
 
-      <fieldset className="border-0 p-0">
-        <legend className="label-text">Risk</legend>
-        <div className="mt-[var(--space-50)] flex gap-[var(--space-150)]">
-          {RISK_OPTIONS.map((risk) => (
-            <label key={risk} className="flex items-center gap-[var(--space-50)]">
-              <input
-                type="checkbox"
-                name="risk"
-                value={risk}
-                defaultChecked={query.riskLevel.includes(risk)}
-              />
-              {formatRisk(risk)}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+  return (
+    <div className="flex flex-col gap-[var(--space-100)]">
+      <FacetRow label="Status">
+        {STATUS_OPTIONS.map((status) =>
+          chip(
+            formatStatus(status),
+            query.status.includes(status),
+            queueHref(query, { status: toggle(query.status, status), page: 1 }),
+          ),
+        )}
+      </FacetRow>
 
-      <div className="w-[200px]">
-        <label className="label-text block" htmlFor="queue-assignee">
-          Assignee
-        </label>
-        <select
-          id="queue-assignee"
-          name="assignee"
-          defaultValue={query.assignee ?? ""}
-          className={`${fieldClass} mt-[var(--space-50)]`}
+      <FacetRow label="Risk">
+        {RISK_OPTIONS.map((risk) =>
+          chip(
+            formatRisk(risk),
+            query.riskLevel.includes(risk),
+            queueHref(query, { riskLevel: toggle(query.riskLevel, risk), page: 1 }),
+          ),
+        )}
+      </FacetRow>
+
+      <FacetRow label="Assignee">
+        {chip(
+          "Unassigned",
+          query.assignee === UNASSIGNED,
+          queueHref(query, {
+            assignee: query.assignee === UNASSIGNED ? null : UNASSIGNED,
+            page: 1,
+          }),
+        )}
+        {users.map((user) =>
+          chip(
+            user.name,
+            query.assignee === user.id,
+            queueHref(query, {
+              assignee: query.assignee === user.id ? null : user.id,
+              page: 1,
+            }),
+          ),
+        )}
+      </FacetRow>
+
+      <FacetRow label="Search">
+        {/*
+          Free text is the one facet that cannot be a chip - it is typed, so it
+          needs a submit. It carries the rest of the query in hidden fields so
+          searching does not silently drop the facets around it, and the form is
+          keyed on the query so a soft navigation (a chip, a preset) rebuilds
+          the uncontrolled input instead of leaving stale text in it.
+        */}
+        <form
+          key={queueHref(query, { page: 1 })}
+          method="get"
+          action="/queue"
+          role="search"
+          className="flex items-center gap-[var(--space-50)]"
         >
-          <option value="">Anyone</option>
-          <option value={UNASSIGNED}>Unassigned</option>
-          {users.map((user) => (
-            <option key={user.id} value={user.id}>
-              {user.name}
-            </option>
+          {query.status.map((status) => (
+            <input key={status} type="hidden" name="status" value={status} />
           ))}
-        </select>
-      </div>
+          {query.riskLevel.map((risk) => (
+            <input key={risk} type="hidden" name="risk" value={risk} />
+          ))}
+          {query.assignee ? <input type="hidden" name="assignee" value={query.assignee} /> : null}
+          {query.pastSla ? <input type="hidden" name="sla" value="past" /> : null}
+          <input type="hidden" name="sort" value={query.sort.field} />
+          <input type="hidden" name="dir" value={query.sort.direction} />
 
-      <div className="w-[240px]">
-        <label className="label-text block" htmlFor="queue-q">
-          Case id or applicant
-        </label>
-        <input
-          id="queue-q"
-          name="q"
-          type="search"
-          defaultValue={query.query}
-          placeholder="case-… or a name"
-          className={`${fieldClass} mt-[var(--space-50)]`}
-        />
-      </div>
-
-      {/* Sort and SLA survive a filter submit; page deliberately does not. */}
-      {query.pastSla ? <input type="hidden" name="sla" value="past" /> : null}
-      <input type="hidden" name="sort" value={query.sort.field} />
-      <input type="hidden" name="dir" value={query.sort.direction} />
-
-      <div className="flex gap-[var(--space-100)]">
-        <button
-          type="submit"
-          className="action-text h-[var(--size-base)] border border-[var(--accent-600)] bg-[var(--accent-600)] px-[var(--space-200)] text-surface-primary"
-        >
-          Apply
-        </button>
-        <a
-          href="/queue"
-          className="action-text flex h-[var(--size-base)] items-center border border-[var(--separator-secondary)] px-[var(--space-200)] text-content-secondary no-underline"
-        >
-          Clear
-        </a>
-      </div>
-    </form>
+          <label className="sr-only" htmlFor="queue-q">
+            Case id or applicant
+          </label>
+          <input
+            id="queue-q"
+            name="q"
+            type="search"
+            defaultValue={query.query}
+            placeholder="Case id or applicant"
+            className="h-[var(--size-base)] w-[260px] border border-[var(--separator-secondary)] bg-surface-primary px-[var(--space-100)]"
+          />
+          <button type="submit" className={chipClass(false)}>
+            Search
+          </button>
+          {query.query ? (
+            <Link href={queueHref(query, { query: "", page: 1 })} className={chipClass(true)}>
+              {query.query} ✕<span className="sr-only"> (clear search)</span>
+            </Link>
+          ) : null}
+        </form>
+      </FacetRow>
+    </div>
   );
 }

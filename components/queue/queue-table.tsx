@@ -8,24 +8,35 @@ import {
   formatRisk,
   formatStatus,
   formatTimestamp,
-  isStale,
   riskTone,
   statusTone,
   type Tone,
 } from "@/lib/display";
+import { caseAge } from "./age";
 import { queueHref, type QueueQuery } from "./query";
 
 // The queue grid. Sorting is a link per sortable header, so a sorted view is a
 // URL somebody can paste into a ticket; nothing here is client state.
+//
+// Column order follows how a case is triaged: which case, who it is about,
+// where it stands, how risky, whose it is, and how late. The applicant is the
+// widest column because a name is the one value an analyst reads to recognise
+// work - and the one the search box promises to match.
 
 interface QueueTableProps {
   rows: readonly KycCase[];
   query: QueueQuery;
   /** User id to display name, so the grid shows people rather than ids. */
   userNames: ReadonlyMap<string, string>;
+  /** Applicant id to full name, for the rows on this page. */
+  applicantNames: ReadonlyMap<string, string>;
   now: Date;
   emptyMessage: React.ReactNode;
 }
+
+// Headers are the eyebrow register - uppercase, tracked, secondary ink - so
+// the data is the only thing in the grid competing for attention.
+const HEADER = "notation text-content-secondary no-underline";
 
 function SortHeader({
   label,
@@ -43,7 +54,7 @@ function SortHeader({
     <Link
       href={queueHref(query, { sort: { field, direction }, page: 1 })}
       aria-sort={active ? (query.sort.direction === "asc" ? "ascending" : "descending") : "none"}
-      className="label-text no-underline hover:text-content-accent"
+      className={`${HEADER} hover:text-content-accent`}
     >
       {label}
       {marker ? <span aria-hidden="true"> {marker}</span> : null}
@@ -56,15 +67,36 @@ function SortHeader({
   );
 }
 
-export function QueueTable({ rows, query, userNames, now, emptyMessage }: QueueTableProps) {
+function PlainHeader({ label }: { label: string }) {
+  return <span className={HEADER}>{label}</span>;
+}
+
+export function QueueTable({
+  rows,
+  query,
+  userNames,
+  applicantNames,
+  now,
+  emptyMessage,
+}: QueueTableProps) {
   const columns: readonly DataGridColumn<KycCase>[] = [
     {
       key: "id",
       header: <SortHeader label="Case" field="id" query={query} />,
-      width: "200px",
+      width: "170px",
+      // Ids are ink, not links: forty saturated blue strings per screen is a
+      // page of links with a grid behind it. The applicant name navigates.
+      render: (row) => <span className="numeric text-left">{row.id}</span>,
+    },
+    {
+      key: "applicant",
+      header: <PlainHeader label="Applicant" />,
       render: (row) => (
-        <Link href={`/case/${row.id}`} className="font-mono">
-          {row.id}
+        <Link
+          href={`/case/${row.id}`}
+          className="text-content-primary no-underline hover:text-content-accent hover:underline"
+        >
+          {applicantNames.get(row.applicantId) ?? row.applicantId}
         </Link>
       ),
     },
@@ -82,8 +114,8 @@ export function QueueTable({ rows, query, userNames, now, emptyMessage }: QueueT
     },
     {
       key: "assignee",
-      header: "Assignee",
-      width: "160px",
+      header: <PlainHeader label="Assignee" />,
+      width: "150px",
       render: (row) =>
         row.assignedTo === null ? (
           <span className="text-content-secondary">{formatAssignee(null)}</span>
@@ -93,36 +125,33 @@ export function QueueTable({ rows, query, userNames, now, emptyMessage }: QueueT
     },
     {
       key: "documents",
-      header: "Docs",
-      width: "70px",
+      header: <PlainHeader label="Docs" />,
+      width: "60px",
       align: "right",
       render: (row) => row.documentCount,
     },
     {
-      key: "createdAt",
-      header: <SortHeader label="Created" field="createdAt" query={query} />,
-      width: "170px",
-      align: "right",
-      render: (row) => formatTimestamp(row.createdAt),
-    },
-    {
-      key: "updatedAt",
-      header: <SortHeader label="Updated" field="updatedAt" query={query} />,
-      width: "170px",
-      align: "right",
-      render: (row) => formatTimestamp(row.updatedAt),
-    },
-    {
       key: "slaDueAt",
-      header: <SortHeader label="SLA due" field="slaDueAt" query={query} />,
-      width: "190px",
+      header: <SortHeader label="Age" field="slaDueAt" query={query} />,
+      width: "150px",
       align: "right",
-      render: (row) =>
-        isStale(row, now) ? (
-          <span className="text-content-attention">{formatTimestamp(row.slaDueAt)}</span>
-        ) : (
-          formatTimestamp(row.slaDueAt)
-        ),
+      render: (row) => {
+        const age = caseAge(row, now);
+        return (
+          <span
+            title={formatTimestamp(age.iso)}
+            className={
+              age.urgency === "overdue"
+                ? "font-semibold text-content-attention"
+                : age.urgency === "settled"
+                  ? "text-content-secondary"
+                  : undefined
+            }
+          >
+            {age.label}
+          </span>
+        );
+      },
     },
   ];
 

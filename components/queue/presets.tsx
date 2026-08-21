@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { chipClass } from "./chip";
 import { queueHref, UNASSIGNED, type QueueQuery, type QueryOverrides } from "./query";
 
 // Quick views. Each one is nothing but a set of URL parameters the page
@@ -41,27 +42,24 @@ export function QueuePresets({ query }: { query: QueueQuery }) {
   const base: QueueQuery = { ...query, page: 1 };
   const current = queueHref(base);
   return (
-    <nav aria-label="Quick views" className="flex items-center gap-[var(--space-150)]">
-      <span className="label-text">Quick views</span>
-      {PRESETS.map((preset) => {
-        const href = queueHref(base, { ...preset.overrides, query: "", page: 1 });
-        const active = href === current;
-        return (
-          <Link
-            key={preset.label}
-            href={href}
-            aria-current={active ? "page" : undefined}
-            className={[
-              "border px-[var(--space-100)] py-[var(--space-25)] no-underline",
-              active
-                ? "border-[var(--accent-500)] bg-selectable-selected text-content-primary"
-                : "border-[var(--separator-tertiary)] text-content-accent hover:bg-selectable-hover",
-            ].join(" ")}
-          >
-            {preset.label}
-          </Link>
-        );
-      })}
+    <nav aria-label="Quick views" className="flex items-center gap-[var(--space-100)]">
+      <span className="notation w-[64px] shrink-0 text-content-secondary">Views</span>
+      <div className="flex flex-wrap items-center gap-[var(--space-50)]">
+        {PRESETS.map((preset) => {
+          const href = queueHref(base, { ...preset.overrides, query: "", page: 1 });
+          const active = href === current;
+          return (
+            <Link
+              key={preset.label}
+              href={href}
+              aria-current={active ? "true" : undefined}
+              className={chipClass(active)}
+            >
+              {preset.label}
+            </Link>
+          );
+        })}
+      </div>
     </nav>
   );
 }
