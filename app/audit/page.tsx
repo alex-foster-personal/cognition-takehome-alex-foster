@@ -111,7 +111,7 @@ export default async function AuditPage({
         />
         <p className="label-text">
           Showing <span className="numeric">{visible.length}</span> of{" "}
-          <span className="numeric">{total}</span> events
+          <span className="numeric">{total}</span> {total === 1 ? "event" : "events"}
           {requestedActorId ? ` for ${requestedActorId}` : ""}
         </p>
       </div>

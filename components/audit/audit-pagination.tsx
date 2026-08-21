@@ -37,7 +37,7 @@ export function AuditPagination({ page, pageCount, actorUserId }: AuditPaginatio
           Previous
         </span>
       )}
-      <span className="label-text">
+      <span className="label-text whitespace-nowrap">
         Page <span className="numeric">{page}</span> of <span className="numeric">{pageCount}</span>
       </span>
       {page < pageCount ? (
