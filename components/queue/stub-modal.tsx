@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 // TODO S2d owns the shared modal system. MODAL CONTRACT v1 is published but
 // its implementation has not merged into this branch, so this is a minimal
@@ -57,13 +57,15 @@ const EYEBROW: Record<StubKind, string> = {
 };
 
 export function StubModal({ kind, title, children, system, open, onClose }: StubModalProps) {
+  const titleId = useId();
+
   return (
-    <ModalDialog open={open} onClose={onClose} labelledBy="stub-modal-title">
+    <ModalDialog open={open} onClose={onClose} labelledBy={titleId}>
       <p className="notation text-content-secondary">
         {EYEBROW[kind]}
         {kind === "not-plumbed" && system ? ` · ${system}` : null}
       </p>
-      <h2 id="stub-modal-title" className="mt-[var(--space-50)]">
+      <h2 id={titleId} className="mt-[var(--space-50)]">
         {title}
       </h2>
       <div className="mt-[var(--space-150)] flex flex-col gap-[var(--space-100)]">{children}</div>
