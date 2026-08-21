@@ -65,11 +65,24 @@ set -e
 DB_FILE="$(./node_modules/.bin/tsx -e 'import { DB_PATH } from "./lib/config"; console.log(DB_PATH);')"
 mkdir -p "$(dirname "$DB_FILE")"
 
-if [ -f "$DB_FILE" ]; then
-  echo "[entrypoint] $DB_FILE exists - keeping it. Not seeding."
+# The guard is a marker written only after db:reset returns 0, not the database
+# file itself: db:reset runs db:push first, which creates the file before any
+# row is written, so a seed that fails half way would otherwise leave a
+# schema-only database that every later boot mistakes for a finished one.
+# Initialisation is therefore retried until it completes once.
+INIT_MARKER="$DB_FILE.initialised"
+
+if [ -f "$INIT_MARKER" ]; then
+  echo "[entrypoint] $DB_FILE already initialised - keeping it. Not seeding."
 else
-  echo "[entrypoint] $DB_FILE absent - creating schema and seeding once."
+  if [ -f "$DB_FILE" ]; then
+    echo "[entrypoint] $DB_FILE present but never finished initialising - redoing it."
+  else
+    echo "[entrypoint] $DB_FILE absent - creating schema and seeding once."
+  fi
+  # A failure here stops the container rather than serving an empty queue.
   npm run db:reset
+  touch "$INIT_MARKER"
 fi
 
 exec "$@"

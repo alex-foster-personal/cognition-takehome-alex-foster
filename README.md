@@ -46,7 +46,7 @@ docker compose restart      # same volume, same rows, no reseed
 docker compose down -v      # discard the volume; the next boot seeds again
 ```
 
-The image is a multi-stage `node:22-slim` build serving the Next standalone output. The entrypoint seeds **only** when the database file is absent, and it resolves that path by reading the `DB_PATH` export from `lib/config.ts` rather than hardcoding one, so the file it checks is always the file the application opens. `compose.yaml` mounts a named volume at `/app/data`, which is the directory `lib/config.ts` derives from the image's `/app` working directory; restarting the container preserves the database because the volume outlives it, and `docker compose down -v` is the only documented way to lose it.
+The image is a multi-stage `node:22-slim` build serving the Next standalone output. The entrypoint seeds **only** on a first boot that has not already completed one, and it resolves the database path by reading the `DB_PATH` export from `lib/config.ts` rather than hardcoding one, so the file it works on is always the file the application opens. The guard is a marker written after `db:reset` succeeds rather than the database file itself, because `db:push` creates that file before a single row is seeded: a seed that dies half way is retried on the next boot instead of being mistaken for a finished one. `compose.yaml` mounts a named volume at `/app/data`, which is the directory `lib/config.ts` derives from the image's `/app` working directory; restarting the container preserves the database because the volume outlives it, and `docker compose down -v` is the only documented way to lose it.
 
 Verification status is stated exactly in [Verification status](#verification-status). The restart-persistence claim above is reasoned from the volume configuration; it has not been executed end to end.
 
@@ -127,6 +127,6 @@ Container assets, stated exactly: the image build and one first boot were exerci
 
 Not verified, and listed for the integration lane rather than assumed:
 
-- Container restart persistence, the skip-seed-when-present branch, and the reseed-after-`down -v` behaviour. The volume configuration is stated above; none of the three has been executed end to end.
+- Container restart persistence, the skip-seed-when-already-initialised branch, and the reseed-after-`down -v` behaviour. The volume configuration is stated above; none of the three has been executed end to end.
 - Every claim about a product route, since none of them are on this branch. The route map is the frozen contract, not an observation.
 - Every id in `seed/ODDITIES.md`, for the reason given in the stale-id check.
