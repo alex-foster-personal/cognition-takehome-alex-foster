@@ -68,11 +68,12 @@ export interface LoadedFixture {
   file: string;
 }
 
-let cache: Map<string, LoadedFixture> | null = null;
+const cache = new Map<string, Map<string, LoadedFixture>>();
 
-/** Reads every capture once per process. Call `clearFixtureCache()` in tests. */
+/** Reads every capture once per directory per process. Call `clearFixtureCache()` in tests. */
 export async function loadFixtures(dir: string = FIXTURE_DIR): Promise<Map<string, LoadedFixture>> {
-  if (cache) return cache;
+  const cached = cache.get(dir);
+  if (cached) return cached;
 
   const loaded = new Map<string, LoadedFixture>();
   let files: string[];
@@ -81,7 +82,7 @@ export async function loadFixtures(dir: string = FIXTURE_DIR): Promise<Map<strin
   } catch {
     // No fixture directory yet: every applicant resolves to `not_run`, which
     // is the honest answer for "no screening has been captured for this party".
-    cache = loaded;
+    cache.set(dir, loaded);
     return loaded;
   }
 
@@ -92,18 +93,26 @@ export async function loadFixtures(dir: string = FIXTURE_DIR): Promise<Map<strin
       throw new Error(`${full}: not a Watchman capture envelope (see lib/screening/fixtures.ts)`);
     }
     const key = fixtureKey(envelope.queryName);
-    if (loaded.has(key)) {
-      throw new Error(`${full}: duplicate capture for ${JSON.stringify(envelope.queryName)}`);
+    const existing = loaded.get(key);
+    if (existing) {
+      // A real capture supersedes a placeholder for the same name: an operator
+      // who captures over `<name>.unverified.json` should get the live answer,
+      // not an exception that takes every other applicant's screening down
+      // with it. Two captures of equal standing stay an error.
+      if (existing.envelope.verified === envelope.verified) {
+        throw new Error(`${full}: duplicate capture for ${JSON.stringify(envelope.queryName)}`);
+      }
+      if (existing.envelope.verified) continue;
     }
     loaded.set(key, { envelope, parsed: parseSearchResponse(envelope.response), file });
   }
 
-  cache = loaded;
+  cache.set(dir, loaded);
   return loaded;
 }
 
 export function clearFixtureCache(): void {
-  cache = null;
+  cache.clear();
 }
 
 export async function findFixture(name: string, dir?: string): Promise<LoadedFixture | null> {

@@ -12,7 +12,7 @@
 // The container itself runs on a remote host (prompt R2); this tool only needs
 // a reachable base URL, e.g. an SSH port-forward to that host.
 
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import { LIVE_FLAG, resolveScreeningConfig } from "./config";
@@ -56,6 +56,9 @@ export async function captureName(name: string, provenance: string): Promise<str
   await mkdir(FIXTURE_DIR, { recursive: true });
   const file = path.join(FIXTURE_DIR, `${slug(name)}.json`);
   await writeFile(file, `${JSON.stringify(envelope, null, 2)}\n`, "utf8");
+  // The placeholder this capture replaces keys to the same name; leaving it on
+  // disk would mean two envelopes for one party.
+  await rm(path.join(FIXTURE_DIR, `${slug(name)}.unverified.json`), { force: true });
   return file;
 }
 

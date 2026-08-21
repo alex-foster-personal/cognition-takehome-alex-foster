@@ -18,16 +18,23 @@ const STATUS_COPY: Record<ScreeningResult["status"], { label: string; tone: "pos
   hit: { label: "Potential match", tone: "negative" },
 };
 
-const columns: readonly DataGridColumn<ScreeningHit>[] = [
-  { key: "matchedName", header: "Matched name", render: (hit) => hit.matchedName },
-  { key: "sourceList", header: "Source list", width: "8rem", render: (hit) => hit.sourceList },
+// Two aliases of one designation can share name, list and score, so position
+// in the returned order is the only unique key available.
+interface HitRow {
+  ordinal: number;
+  hit: ScreeningHit;
+}
+
+const columns: readonly DataGridColumn<HitRow>[] = [
+  { key: "matchedName", header: "Matched name", render: ({ hit }) => hit.matchedName },
+  { key: "sourceList", header: "Source list", width: "8rem", render: ({ hit }) => hit.sourceList },
   {
     key: "program",
     header: "Programme",
     width: "10rem",
     // Watchman does not always supply a programme; an em dash says so rather
     // than leaving the analyst to guess whether the field was lost.
-    render: (hit) => hit.program ?? "—",
+    render: ({ hit }) => hit.program ?? "—",
   },
   {
     key: "score",
@@ -37,7 +44,7 @@ const columns: readonly DataGridColumn<ScreeningHit>[] = [
     // Watchman's own 0.0-1.0 similarity score, shown to three places. Not a
     // probability and not a confidence, both of which it would be read as if
     // rendered as a percentage.
-    render: (hit) => <span className="numeric">{hit.score.toFixed(3)}</span>,
+    render: ({ hit }) => <span className="numeric">{hit.score.toFixed(3)}</span>,
   },
 ];
 
@@ -65,8 +72,8 @@ export function ScreeningPanel({ result }: { result: ScreeningResult }) {
           {result.status === "hit" ? (
             <DataGrid
               columns={columns}
-              rows={result.hits}
-              rowKey={(hit) => `${hit.sourceList}:${hit.matchedName}:${hit.score}`}
+              rows={result.hits.map((hit, ordinal) => ({ ordinal, hit }))}
+              rowKey={({ ordinal }) => String(ordinal)}
               emptyMessage="No matches above the screening threshold."
             />
           ) : (

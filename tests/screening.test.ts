@@ -8,6 +8,10 @@
 // never imports a function that opens a socket, and the network guard below
 // fails the suite if anything tries.
 
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -153,6 +157,33 @@ describe("fixture replay", () => {
       expect(loaded.envelope.provenance).not.toBe("");
       expect(() => new Date(loaded.envelope.capturedAt).toISOString()).not.toThrow();
     }
+  });
+
+  it("lets a real capture supersede the placeholder it replaces, and caches per directory", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "watchman-fixtures-"));
+    const envelope = (verified: boolean, entities: unknown[]) => ({
+      queryName: "Ada Example",
+      capturedAt: "2026-08-21T00:00:00.000Z",
+      verified,
+      provenance: verified ? "live capture" : "placeholder",
+      request: { url: "http://watchman/v2/search?name=Ada+Example" },
+      response: { entities },
+    });
+    await writeFile(path.join(dir, "ada-example.unverified.json"), JSON.stringify(envelope(false, [])));
+    await writeFile(
+      path.join(dir, "ada-example.json"),
+      JSON.stringify(envelope(true, [{ entity: { name: "EXAMPLE, Ada", sourceList: "us_ofac" }, match: 0.95 }])),
+    );
+
+    // Both files key to the same name: the verified one wins rather than the
+    // loader throwing and taking every applicant's screening down with it.
+    const loaded = await findFixture("Ada Example", dir);
+    expect(loaded?.envelope.verified).toBe(true);
+    expect(loaded?.parsed.entities).toHaveLength(1);
+    // A second directory is not served the first directory's cache.
+    expect(await findFixture("Ada Example")).toBeNull();
+
+    await rm(dir, { recursive: true, force: true });
   });
 
   it("returns clear for a synthetic applicant with no network call", async () => {
