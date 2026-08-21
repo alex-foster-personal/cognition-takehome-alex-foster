@@ -10,9 +10,16 @@
 // tests/acceptance/*.test.ts are untouched, and the same suite that was green
 // against the reference backend is now the proof that the product code holds.
 //
+// ONE-FILE-CHANGE MECHANISM (preserved): nothing in contracts/harness.ts or
+// tests/acceptance/*.test.ts changed for this swap. To point the oracle back
+// at the reference backend, reverse the swap here and nowhere else:
+//
+//   import { createReferenceBackend } from "../tests/reference-backend";
+//   registerBackend(createReferenceBackend());
+//
 // tests/reference-backend.ts is deliberately left in the tree: it is what the
-// oracle was calibrated against, and re-registering it here is the way to tell
-// an oracle bug apart from an implementation bug.
+// oracle was calibrated against, and re-registering it is the way to tell an
+// oracle bug apart from an implementation bug.
 //
 // Registering a raw-DB-capable backend also un-skips the one acceptance test
 // that exercises the optional attemptRawAuditMutation capability, so the
