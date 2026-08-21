@@ -67,8 +67,11 @@ export const DEFAULT_TIMEOUT_MS = 5_000;
 export const DEFAULT_LIMIT = 10;
 
 function readNumber(raw: string | undefined, fallback: number, name: string): number {
-  if (raw === undefined || raw === "") return fallback;
-  const value = Number(raw);
+  // Trimmed first: Number(" ") is 0, and a threshold silently set to 0 makes
+  // every candidate a hit.
+  const trimmed = raw?.trim();
+  if (trimmed === undefined || trimmed === "") return fallback;
+  const value = Number(trimmed);
   if (!Number.isFinite(value)) {
     throw new Error(`${name} must be a finite number, received ${JSON.stringify(raw)}`);
   }

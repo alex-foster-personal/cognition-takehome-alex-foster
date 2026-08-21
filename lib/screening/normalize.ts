@@ -38,11 +38,14 @@ export function toHits(response: WatchmanSearchResponse, minMatch: number): Scre
   return response.entities
     .filter((candidate) => candidate.match >= minMatch)
     .map((candidate) => {
-      const programs = (
-        candidate.sanctionsInfo?.programs ??
-        candidate.sourceData?.program ??
-        []
-      ).filter((p) => p !== "");
+      // Whichever block actually carries programmes: an empty sanctionsInfo
+      // list must not shadow the sourceData one, or a designation goes unshown.
+      const programs = [
+        candidate.sanctionsInfo?.programs,
+        candidate.sourceData?.program,
+      ]
+        .find((list) => list?.some((p) => p !== ""))
+        ?.filter((p) => p !== "") ?? [];
       const hit: ScreeningHit = {
         matchedName: candidate.name,
         score: candidate.match,

@@ -70,6 +70,14 @@ describe("mode selection", () => {
     expect(() => resolveScreeningConfig({ [LIVE_FLAG]: "1" })).toThrow(BASE_URL_VAR);
   });
 
+  it("never lets a blank threshold override collapse to zero", () => {
+    // Number(" ") is 0 and finite: taken literally, every candidate becomes a
+    // hit and the threshold is silently gone.
+    expect(resolveScreeningConfig({ SENTRY_MIN_MATCH: "   " }).minMatch).toBe(DEFAULT_MIN_MATCH);
+    expect(resolveScreeningConfig({ SENTRY_MIN_MATCH: " 0.9 " }).minMatch).toBe(0.9);
+    expect(() => resolveScreeningConfig({ SENTRY_MIN_MATCH: "high" })).toThrow(/SENTRY_MIN_MATCH/);
+  });
+
   it("treats any value other than 1 as fixture mode", () => {
     for (const value of ["", "0", "true", "yes"]) {
       expect(resolveScreeningConfig({ [LIVE_FLAG]: value, [BASE_URL_VAR]: "http://x" }).mode).toBe(
@@ -142,6 +150,24 @@ describe("Watchman response parsing", () => {
     });
     expect(toScreeningResult("app-test", parsed, DEFAULT_MIN_MATCH, "2026-01-01T00:00:00.000Z").hits[0])
       .toMatchObject({ program: "SDGT, IRGC" });
+  });
+
+  it("falls through to sourceData when sanctionsInfo carries no programmes", () => {
+    const parsed = parseSearchResponse({
+      entities: [
+        {
+          name: "EXAMPLE, Designated",
+          sourceList: "us_ofac",
+          sanctionsInfo: { programs: [] },
+          sourceData: { program: ["VENEZUELA"] },
+          match: 0.97,
+        },
+      ],
+    });
+    // An empty list is not a designation with no programmes; it is a block that
+    // did not carry them, and it must not hide the one that did.
+    expect(toScreeningResult("app-test", parsed, DEFAULT_MIN_MATCH, "2026-01-01T00:00:00.000Z").hits[0])
+      .toMatchObject({ program: "VENEZUELA" });
   });
 
   it("drops candidates below the threshold rather than reporting a weak hit", async () => {
