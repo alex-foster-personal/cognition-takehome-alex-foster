@@ -1,0 +1,115 @@
+// db/schema.ts
+// Drizzle schema for the KYC review queue. Shapes are compatible with
+// contracts/types.ts - the TypeScript contract stays the single definition of
+// the domain types; this file is only how those rows are stored.
+//
+// Timestamps are stored as ISO 8601 strings, not epoch integers, because
+// seed/ODDITIES.md deliberately carries non-`Z`, non-whole-hour UTC offsets
+// (e.g. `+05:45`, `+14:00`, `-12:00`) that a numeric column would silently
+// normalise away.
+//
+// Ownership: S2a owns this file after S1 merges.
+
+import { sql } from "drizzle-orm";
+import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+
+export const users = sqliteTable("users", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  role: text("role", { enum: ["analyst", "supervisor", "admin"] }).notNull(),
+  email: text("email").notNull(),
+});
+
+export const applicants = sqliteTable("applicants", {
+  id: text("id").primaryKey(),
+  fullName: text("full_name").notNull(),
+  dateOfBirth: text("date_of_birth").notNull(),
+  nationality: text("nationality").notNull(),
+  email: text("email").notNull(),
+});
+
+export const kycCases = sqliteTable(
+  "kyc_cases",
+  {
+    id: text("id").primaryKey(),
+    applicantId: text("applicant_id")
+      .notNull()
+      .references(() => applicants.id),
+    status: text("status", {
+      enum: ["open", "in_review", "approved", "rejected", "escalated"],
+    }).notNull(),
+    riskLevel: text("risk_level", { enum: ["low", "medium", "high"] }).notNull(),
+    assignedTo: text("assigned_to"),
+    documentCount: integer("document_count").notNull().default(0),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+    slaDueAt: text("sla_due_at").notNull(),
+  },
+  (table) => [
+    index("kyc_cases_applicant_id_idx").on(table.applicantId),
+    index("kyc_cases_status_idx").on(table.status),
+    index("kyc_cases_risk_level_idx").on(table.riskLevel),
+    index("kyc_cases_assigned_to_idx").on(table.assignedTo),
+  ],
+);
+
+export const decisions = sqliteTable(
+  "decisions",
+  {
+    id: text("id").primaryKey(),
+    caseId: text("case_id")
+      .notNull()
+      .references(() => kycCases.id),
+    action: text("action", { enum: ["approve", "reject", "escalate"] }).notNull(),
+    reason: text("reason").notNull(),
+    decidedByUserId: text("decided_by_user_id").notNull(),
+    decidedByRole: text("decided_by_role", {
+      enum: ["analyst", "supervisor", "admin"],
+    }).notNull(),
+    createdAt: text("created_at").notNull(),
+    // Seed-only marker for the 30 pre-compliance-rule rows described in
+    // seed/ODDITIES.md. Deliberately absent from contracts/types.ts: it is a
+    // property of the seeded history, not of the domain type, and acceptance
+    // tests use it to exclude legacy rows instead of tripping over them.
+    isLegacyMissingReason: integer("is_legacy_missing_reason", { mode: "boolean" })
+      .notNull()
+      .default(false),
+  },
+  (table) => [
+    index("decisions_case_id_idx").on(table.caseId),
+    index("decisions_created_at_idx").on(table.createdAt),
+  ],
+);
+
+export const auditEvents = sqliteTable(
+  "audit_events",
+  {
+    id: text("id").primaryKey(),
+    caseId: text("case_id")
+      .notNull()
+      .references(() => kycCases.id),
+    actorUserId: text("actor_user_id").notNull(),
+    actorRole: text("actor_role", { enum: ["analyst", "supervisor", "admin"] }).notNull(),
+    // `case_viewed` and `role_switched` are reserved and never written by this
+    // codebase (contracts/CONTRACT.md "Reserved and unwritten"). They stay in
+    // the enum because deleting them would edit a frozen contract.
+    eventType: text("event_type", {
+      enum: ["case_viewed", "decision_made", "case_assigned", "role_switched"],
+    }).notNull(),
+    detail: text("detail").notNull(),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ','now'))`),
+  },
+  (table) => [
+    index("audit_events_case_id_idx").on(table.caseId),
+    index("audit_events_actor_user_id_idx").on(table.actorUserId),
+    index("audit_events_created_at_idx").on(table.createdAt),
+  ],
+);
+
+export type UserRow = typeof users.$inferSelect;
+export type ApplicantRow = typeof applicants.$inferSelect;
+export type KycCaseRow = typeof kycCases.$inferSelect;
+export type DecisionRow = typeof decisions.$inferSelect;
+export type AuditEventRow = typeof auditEvents.$inferSelect;
