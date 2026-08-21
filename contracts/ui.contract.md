@@ -217,6 +217,11 @@ Transaction rules:
   `stale_prior_decision` when it does not match `expectedPriorDecisionId`.
 - `commitAssignment` runs **one** transaction: update `assignedTo` and
   `updatedAt`, then append exactly one `case_assigned` audit event.
+- Check-and-mutate is **atomic**: two concurrent `commitDecision` calls carrying
+  the same `expectedPriorDecisionId` must produce exactly one success and one
+  `stale_prior_decision`, one decision row and one audit row. S1 serializes the
+  writes through an in-process queue; S2a must preserve this with a single
+  SQLite transaction per commit, not by re-reading and hoping.
 - Every successful write appends exactly one audit row (criterion 4). Every
   failure rolls back and leaves every table byte-identical.
 - Decision ids, audit ids, and timestamps are generated **inside** the seam.

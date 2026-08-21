@@ -570,12 +570,31 @@ export async function listUsers(): Promise<User[]> {
 // Write seam (FROZEN)
 // ---------------------------------------------------------------------------
 
+// Writes are serialized through a single in-process queue. Both commits are
+// async, so a caller yields at every await: without the queue two callers
+// holding the same expectedPriorDecisionId can both clear the staleness check
+// before either appends, and the optimistic-concurrency guarantee evaporates.
+// The queue makes check-and-mutate one indivisible step, which is exactly what
+// S2a gets from wrapping the same body in one SQLite transaction.
+let writeQueue: Promise<unknown> = Promise.resolve();
+
+function withWriteLock<T>(work: () => Promise<T>): Promise<T> {
+  // Chain on settlement, not success: a failed write must not wedge the queue.
+  const result = writeQueue.then(work, work);
+  writeQueue = result.catch(() => undefined);
+  return result;
+}
+
 /**
  * One transaction: insert exactly one decision, update the case status from
  * the action, and append exactly one `decision_made` audit row. Any error
  * leaves every table unchanged.
  */
 export async function commitDecision(write: DecisionWrite): Promise<Decision> {
+  return withWriteLock(async () => commitDecisionLocked(write));
+}
+
+async function commitDecisionLocked(write: DecisionWrite): Promise<Decision> {
   const reason = write.reason.trim();
   if (reason.length === 0) {
     throw new WriteError("empty_reason", "A decision reason is required and cannot be blank.");
@@ -633,6 +652,10 @@ export async function commitDecision(write: DecisionWrite): Promise<Decision> {
  * one `case_assigned` audit row.
  */
 export async function commitAssignment(write: AssignmentWrite): Promise<KycCase> {
+  return withWriteLock(async () => commitAssignmentLocked(write));
+}
+
+async function commitAssignmentLocked(write: AssignmentWrite): Promise<KycCase> {
   const index = fixture.cases.findIndex((kycCase) => kycCase.id === write.caseId);
   if (index === -1) {
     throw new WriteError("case_not_found", `No case with id ${write.caseId}.`);
