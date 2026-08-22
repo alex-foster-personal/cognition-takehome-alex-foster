@@ -8,8 +8,3 @@ export function toSystemId(name: string): string {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 }
-
-/** Stable anchor id for a system row in the integration status panel. */
-export function systemAnchorId(systemId: string): string {
-  return `integration-system-${toSystemId(systemId)}`;
-}

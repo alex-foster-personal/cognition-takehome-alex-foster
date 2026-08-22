@@ -58,39 +58,5 @@ export const ROUTE_MAP: readonly {
   },
 ];
 
-/** Rank encodes criteria 2, 3 and 7: an equal or higher rank may supersede. */
-const RANK: Record<Role, number> = { analyst: 1, supervisor: 2, admin: 3 };
-
-export function canOverride(actor: Role, priorDecider: Role): boolean {
-  return RANK[actor] >= RANK[priorDecider];
-}
-
-export interface Permission {
-  capability: string;
-  granted: boolean;
-  note: string;
-}
-
-export function permissionsFor(role: Role): Permission[] {
-  const overridable = ROLES.filter((other) => canOverride(role, other));
-  return [
-    ...ROUTE_MAP.map((entry) => ({
-      capability: `Open ${entry.route}`,
-      granted: entry.roles.includes(role),
-      note: entry.purpose,
-    })),
-    {
-      capability: "Decide a case",
-      granted: true,
-      note: "Approve, reject or escalate with a mandatory written reason",
-    },
-    {
-      capability: "Override a prior decision",
-      granted: overridable.length > 0,
-      note:
-        overridable.length === ROLES.length
-          ? "Any prior decision, including an admin's"
-          : `Prior decisions made by: ${overridable.join(", ")}`,
-    },
-  ];
-}
+// Supersede/override policy lives in app/case/_lib/policy.ts (canSupersede,
+// canOverride); /access renders its matrix from those predicates directly.

@@ -1,7 +1,9 @@
 import { Fragment, type ReactNode } from "react";
 import type { Tone } from "@/lib/display";
 
-// Shared data grid. FROZEN after S1.
+// Shared data grid. FROZEN after S1, with one disclosed additive extension:
+// the optional `renderRow` prop (integration pass) - the default row path is
+// unchanged, so existing consumers render byte-for-byte as before.
 //
 // Two variants, one component, because the queue table and the case-detail
 // record table must not drift into two different tables:

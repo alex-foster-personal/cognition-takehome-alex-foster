@@ -48,7 +48,7 @@ const HEADER = "notation text-content-secondary no-underline";
 const COLUMN_TITLE: Record<SortField, string> = {
   case: "Case id, assigned at intake. Click to sort.",
   applicant: "The person or entity under review. Click to sort.",
-  docs: "Documents on file for the case - metadata only in this environment. Click to sort.",
+  docs: "Documents on file for the case - metadata only in this environment; contents live in VAULTHOUSE. Click to sort.",
   status:
     "Where the case sits in the review lifecycle. Hover a badge for what each state means. Click to sort.",
   risk: "Seeded three-level client risk rating (low / medium / high) driving due-diligence depth. Hover a badge for the scale. Click to sort.",

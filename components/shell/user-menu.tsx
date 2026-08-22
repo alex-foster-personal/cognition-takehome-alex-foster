@@ -100,7 +100,7 @@ export function UserMenu({ user }: { user: User }) {
       {open ? (
         <div
           role="menu"
-          className="absolute right-0 top-[calc(100%+1px)] z-20 max-h-[calc(100vh-var(--space-500))] w-[320px] overflow-y-auto border border-separator-secondary bg-surface-primary shadow-[var(--shadow-overlay)]"
+          className="absolute right-0 top-[calc(100%+1px)] z-20 max-h-[calc(100vh-var(--space-400))] w-[320px] overflow-y-auto border border-separator-secondary bg-surface-primary shadow-[var(--shadow-overlay)]"
         >
           <div className="p-[var(--space-150)]">
             <p className="notation text-content-secondary">SIGNED IN AS</p>

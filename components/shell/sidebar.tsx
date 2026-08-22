@@ -149,8 +149,10 @@ export function Sidebar() {
               {isCollapsed ? null : (
                 <ul className="pb-[var(--space-100)]">
                   {group.entries.map((entry) => {
+                    // Keyed to THIS entry's href, so a second linked estate
+                    // entry added later cannot light up alongside this one.
                     const active =
-                      entry.href !== undefined &&
+                      entry.href === "/queue" &&
                       OWNED_ROUTES.some((route) => pathname.startsWith(route));
                     return (
                       <li key={entry.id}>

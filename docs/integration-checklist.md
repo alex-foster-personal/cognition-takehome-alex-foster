@@ -76,6 +76,10 @@ Screenshots at 1280x800: `docs/ui/integration-queue.png`, `docs/ui/integration-c
 
 ### Deviations from the playbook
 
+- `vitest.config.mts` is frozen after S1 "except for the globalSetup line below, which S2a owns";
+  S2a exercised exactly that carve-out (uncommenting `globalSetup`). Stated here for completeness -
+  nothing else in the file changed.
+
 - Merges were not performed by this session; they had already happened. Fix-forward on `main`
   replaced the branch-then-merge discipline in R1/R2.
 - The playbook says "do not edit any test". `tests/screening.test.ts` was edited - it is S2f's lane
