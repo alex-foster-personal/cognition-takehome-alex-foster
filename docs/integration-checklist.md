@@ -57,9 +57,11 @@ Screenshots at 1280x800: `docs/ui/integration-queue.png`, `docs/ui/integration-c
 
 ### Not verified - carried forward honestly
 
-- **Docker / compose persistence is UNVERIFIED.** No container was built or run: the S2g assets were
-  checked statically only. First-boot seeding, the volume round-trip, and the standalone server
-  start remain unexercised pending a remote host.
+- ~~**Docker / compose persistence is UNVERIFIED.**~~ Closed Sat 22 Aug 2026 on a remote Linux
+  host against `7b5c86d`: image built clean, first boot seeded the fresh volume (1,200 cases,
+  append-only triggers re-verified in the log), `/queue` and `/audit` served 200, `down` without
+  `-v` then `up` skipped the seed and kept the data, and the container runs Next's standalone
+  `node server.js`. Volume, image, and workspace were removed after the run.
 - **Live Watchman screening is UNVERIFIED in this session.** Everything ran in fixture-replay mode;
   no socket was opened. The shipped captures record their own provenance.
 - ~~**`components/audit/verify-access.spy.mts` is not wired to anything.**~~ Closed Sat 22 Aug 2026:

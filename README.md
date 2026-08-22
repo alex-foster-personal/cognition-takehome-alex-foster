@@ -127,7 +127,8 @@ Verified on the merged tree at integration, by running it:
 - `npm run dev`: serves `/`, `/queue`, `/case/[id]` and `/audit` with the shell mounted.
 - The `just` recipes were not separately re-run; each is a one-line delegation to the npm script above it, which is the property that makes re-running them redundant.
 
+- Containers, verified Sat 22 Aug 2026 on a remote Linux host against the merged tree (`7b5c86d`): `docker compose build` and first boot seeded on the fresh volume (1,200 cases; both append-only triggers re-verified in the boot log), `/queue` and `/audit` served 200 with real content and `/` issued its contract 307 to `/queue`, `docker compose down` without `-v` then `up` kept the database (entrypoint logged "already initialised - keeping it. Not seeding."), and the process list confirmed Next's standalone `node server.js`, not `next start`.
+
 Not verified, stated rather than assumed:
 
-- All container claims. The image build and one first boot were exercised once on a pre-merge branch (the boot stopped at the then-expected seed failure); container validation was subsequently restricted to an authorised host and has not been re-run on the merged tree, so restart persistence, the skip-seed-when-already-initialised branch, the reseed-after-`down -v` behaviour, and the standalone server start remain unexercised. Treat the container as reviewed rather than certified.
 - Live-mode screening against a running Watchman instance was exercised during the sanctions lane's capture protocol (that is where `fixtures/watchman/` comes from), but no live call is made by any test or by the default configuration, by design.
