@@ -17,7 +17,12 @@
 import { revalidatePath } from "next/cache";
 import type { DecisionAction } from "@/contracts/types";
 import { resolveActor } from "@/app/case/_lib/identity";
-import { canSupersede, capitalise, roleWithArticle } from "@/app/case/_lib/policy";
+import {
+  canOverride,
+  canSupersede,
+  capitalise,
+  roleWithArticle,
+} from "@/app/case/_lib/policy";
 import {
   WriteError,
   commitAssignment,
@@ -30,7 +35,11 @@ import {
 import { formatRole } from "@/lib/display";
 import type { ActionResult } from "@/components/case/form-state";
 
-const DECISION_ACTIONS: readonly DecisionAction[] = ["approve", "reject", "escalate"];
+const DECISION_ACTIONS: readonly DecisionAction[] = [
+  "approve",
+  "reject",
+  "escalate",
+];
 
 const DECISION_VERBS: Record<DecisionAction, string> = {
   approve: "approved",
@@ -67,7 +76,9 @@ function parseDecisionAction(value: string): DecisionAction | null {
 }
 
 function writeErrorResult(error: unknown): ActionResult | null {
-  return error instanceof WriteError ? failure(WRITE_ERROR_MESSAGES[error.code]) : null;
+  return error instanceof WriteError
+    ? failure(WRITE_ERROR_MESSAGES[error.code])
+    : null;
 }
 
 export async function decideCaseAction(
@@ -82,7 +93,8 @@ export async function decideCaseAction(
   const reason = readText(formData, "reason").trim();
   // What the page showed when it rendered; compared against the current head
   // so a decision taken on a stale view is refused before it reaches the seam.
-  const renderedPriorDecisionId = readText(formData, "renderedPriorDecisionId") || null;
+  const renderedPriorDecisionId =
+    readText(formData, "renderedPriorDecisionId") || null;
 
   if (action === null) return failure("Choose approve, reject, or escalate.");
   if (reason.length === 0) {
@@ -123,7 +135,9 @@ export async function decideCaseAction(
   }
 
   revalidatePath(`/case/${caseId}`);
-  return success(`Case ${DECISION_VERBS[action]} as ${formatRole(actor.role).toLowerCase()}.`);
+  return success(
+    `Case ${DECISION_VERBS[action]} as ${formatRole(actor.role).toLowerCase()}.`,
+  );
 }
 
 export async function assignCaseAction(
@@ -133,6 +147,16 @@ export async function assignCaseAction(
   const actor = await resolveActor();
   if (actor === null) return failure(NO_IDENTITY);
 
+  // Same convention as decideCaseAction: the actor comes from the cookie via
+  // resolveActor and the role-rank policy is checked HERE, not in the frozen
+  // write seam. Assignment is a supervisor-rank capability; the read-only
+  // control an analyst sees is presentation, this refusal is the boundary.
+  if (!canOverride(actor.role)) {
+    return failure(
+      `${capitalise(roleWithArticle(actor.role))} cannot assign cases; assignment is restricted to supervisors and admins. Nothing was written.`,
+    );
+  }
+
   const caseId = readText(formData, "caseId");
   const assignedTo = readText(formData, "assignedTo") || null;
 
@@ -140,13 +164,17 @@ export async function assignCaseAction(
   if (kycCase === null) return failure(WRITE_ERROR_MESSAGES.case_not_found);
 
   const assignee =
-    assignedTo === null ? null : (await listUsers()).find((user) => user.id === assignedTo) ?? null;
+    assignedTo === null
+      ? null
+      : ((await listUsers()).find((user) => user.id === assignedTo) ?? null);
   if (assignedTo !== null && assignee === null) {
     return failure(WRITE_ERROR_MESSAGES.unknown_assignee);
   }
 
   if ((kycCase.assignedTo ?? null) === assignedTo) {
-    return failure("That is already the current assignment. Nothing was written.");
+    return failure(
+      "That is already the current assignment. Nothing was written.",
+    );
   }
 
   const detail =
@@ -169,5 +197,9 @@ export async function assignCaseAction(
   }
 
   revalidatePath(`/case/${caseId}`);
-  return success(assignee === null ? "Case unassigned." : `Case assigned to ${assignee.name}.`);
+  return success(
+    assignee === null
+      ? "Case unassigned."
+      : `Case assigned to ${assignee.name}.`,
+  );
 }

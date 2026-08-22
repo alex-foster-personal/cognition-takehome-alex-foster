@@ -18,8 +18,18 @@ import { TopBar } from "./top-bar";
 // decision is made before any protected data is fetched.
 
 const FALLBACK_USERS: Record<Role, User> = {
-  analyst: { id: "analyst-1", name: "Unknown analyst", role: "analyst", email: "" },
-  supervisor: { id: "supervisor-1", name: "Unknown supervisor", role: "supervisor", email: "" },
+  analyst: {
+    id: "analyst-1",
+    name: "Unknown analyst",
+    role: "analyst",
+    email: "",
+  },
+  supervisor: {
+    id: "supervisor-1",
+    name: "Unknown supervisor",
+    role: "supervisor",
+    email: "",
+  },
   admin: { id: "admin-1", name: "Unknown admin", role: "admin", email: "" },
 };
 
@@ -34,7 +44,8 @@ export async function readDemoRole(): Promise<Role> {
 export async function AppShell({ children }: { children: ReactNode }) {
   const role = await readDemoRole();
   const [users, systems] = await Promise.all([listUsers(), readSystems()]);
-  const user = users.find((candidate) => candidate.role === role) ?? FALLBACK_USERS[role];
+  const user =
+    users.find((candidate) => candidate.role === role) ?? FALLBACK_USERS[role];
 
   return (
     <DemoRoleProvider role={role}>
@@ -49,11 +60,19 @@ export async function AppShell({ children }: { children: ReactNode }) {
           <TopBar user={user} />
           <div className="flex min-h-0 flex-1">
             <Sidebar />
-            <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 overflow-y-auto">
+            <main
+              id="main-content"
+              tabIndex={-1}
+              className="min-w-0 flex-1 overflow-y-auto"
+            >
               {children}
             </main>
           </div>
-          <SiteFooter />
+          <SiteFooter
+            notPlumbedCount={
+              systems.filter((system) => system.state === "not-plumbed").length
+            }
+          />
         </div>
       </ShellUiProvider>
     </DemoRoleProvider>

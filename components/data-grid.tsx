@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import type { Tone } from "@/lib/display";
 
 // Shared data grid. FROZEN after S1.
@@ -38,6 +38,14 @@ export interface DataGridProps<Row> {
   onRowClick?: (row: Row) => void;
   emptyMessage?: ReactNode;
   caption?: ReactNode;
+  /**
+   * ADDITIVE: replaces the default `<tr>` for each row. Receives the rendered
+   * cells and the row className DataGrid would have applied; must render a
+   * `<tr>` (plus, at most, portalled chrome). The queue uses this for its
+   * clickable rows with hover previews; callers that omit it (audit) get the
+   * default row unchanged.
+   */
+  renderRow?: (row: Row, cells: ReactNode, className: string) => ReactNode;
 }
 
 const ROW_TONE_CLASSES: Record<Tone, string> = {
@@ -58,6 +66,7 @@ export function DataGrid<Row>({
   onRowClick,
   emptyMessage = "No rows.",
   caption,
+  renderRow,
 }: DataGridProps<Row>) {
   const cellBase =
     "px-[var(--space-100)] align-middle border-b border-b-[var(--separator-tertiary)]";
@@ -112,37 +121,46 @@ export function DataGrid<Row>({
             const tone = rowTone?.(row) ?? null;
             const isSelected =
               selectedRowKey !== null && selectedRowKey === key;
+            const rowClassName = [
+              // Selection outranks the tone tint: two background utilities
+              // on one row resolve by stylesheet order, not by intent, so
+              // the tone class is dropped while the row is selected.
+              tone && !isSelected ? ROW_TONE_CLASSES[tone] : "",
+              // Every row reserves the selection border so selecting one
+              // recolours 2px rather than adding it and nudging the grid.
+              "border-y",
+              isSelected
+                ? "bg-selectable-selected border-y-[var(--accent-500)]"
+                : "border-y-transparent hover:bg-selectable-hover",
+              onRowClick ? "cursor-pointer" : "",
+            ].join(" ");
+            const cells = columns.map((column) => (
+              <td
+                key={column.key}
+                className={[
+                  cellBase,
+                  cellVariant,
+                  column.align === "right" ? "numeric" : "",
+                ].join(" ")}
+              >
+                {column.render(row)}
+              </td>
+            ));
+            if (renderRow) {
+              return (
+                <Fragment key={key}>
+                  {renderRow(row, cells, rowClassName)}
+                </Fragment>
+              );
+            }
             return (
               <tr
                 key={key}
                 aria-selected={isSelected || undefined}
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
-                className={[
-                  // Selection outranks the tone tint: two background utilities
-                  // on one row resolve by stylesheet order, not by intent, so
-                  // the tone class is dropped while the row is selected.
-                  tone && !isSelected ? ROW_TONE_CLASSES[tone] : "",
-                  // Every row reserves the selection border so selecting one
-                  // recolours 2px rather than adding it and nudging the grid.
-                  "border-y",
-                  isSelected
-                    ? "bg-selectable-selected border-y-[var(--accent-500)]"
-                    : "border-y-transparent hover:bg-selectable-hover",
-                  onRowClick ? "cursor-pointer" : "",
-                ].join(" ")}
+                className={rowClassName}
               >
-                {columns.map((column) => (
-                  <td
-                    key={column.key}
-                    className={[
-                      cellBase,
-                      cellVariant,
-                      column.align === "right" ? "numeric" : "",
-                    ].join(" ")}
-                  >
-                    {column.render(row)}
-                  </td>
-                ))}
+                {cells}
               </tr>
             );
           })

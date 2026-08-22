@@ -1,20 +1,21 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { ModalDialog, StubModal } from "@/components/modal";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { StubModal } from "@/components/modal";
 import type { Role } from "@/contracts/types";
 import type { User } from "@/lib/data";
-import { formatRole } from "@/lib/display";
+import { formatRole, ROLE_EXPLANATION } from "@/lib/display";
 import { useDemoRole } from "./role-provider";
-import { permissionsFor, ROLES } from "./permissions";
-import { useShellUi } from "./shell-ui-context";
+import { ROLES } from "./permissions";
 
 // The identity slot. A stubbed dependency behind an avatar reads as a known
 // dependency; the same stub shouted in the header reads as an apology.
 //
 // The menu is a list of destinations, not a document: identity, the demo role
-// control, then one row each for the things that have their own panel. A menu
-// that inlines a permissions table is a menu that runs off the screen.
+// control, then one row each for the pages that carry their own panel
+// (/access, /integration, /docs). A menu that inlines a permissions table is
+// a menu that runs off the screen.
 
 function initials(name: string): string {
   return name
@@ -27,149 +28,35 @@ function initials(name: string): string {
 }
 
 const MENU_ITEM =
-  "flex w-full items-baseline justify-between gap-[var(--space-150)] px-[var(--space-150)] py-[var(--space-75)] text-left hover:bg-selectable-hover";
+  "block w-full px-[var(--space-150)] py-[var(--space-75)] text-left text-content-primary no-underline hover:bg-selectable-hover";
 
-const DOCS: readonly { href: string; label: string }[] = [
-  { href: "/README.md", label: "README" },
-  { href: "/docs/DECISIONS.md", label: "Key decisions" },
-  { href: "/contracts/CONTRACT.md", label: "Frozen contract" },
-  {
-    href: "/contracts/external-systems.contract.md",
-    label: "External systems contract",
-  },
-];
-
-const REPO_BLOB =
-  "https://github.com/alex-foster-personal/cognition-takehome-alex-foster/blob/main";
-
-function PanelChrome({
-  eyebrow,
-  title,
-  headingId,
-  onClose,
-  children,
+function MenuLink({
+  href,
+  label,
+  onNavigate,
 }: {
-  eyebrow: string;
-  title: string;
-  headingId: string;
-  onClose: () => void;
-  children: ReactNode;
+  href: "/access" | "/integration" | "/docs";
+  label: string;
+  onNavigate: () => void;
 }) {
   return (
-    <>
-      <div className="flex items-baseline justify-between gap-[var(--space-200)] border-b border-separator-tertiary p-[var(--space-200)]">
-        <div>
-          <p className="notation text-content-secondary">{eyebrow}</p>
-          <h2 id={headingId} className="mt-[var(--space-50)]">
-            {title}
-          </h2>
-        </div>
-        <button
-          type="button"
-          className="notation text-content-secondary"
-          onClick={onClose}
-        >
-          CLOSE
-        </button>
-      </div>
-      <div className="p-[var(--space-200)]">{children}</div>
-    </>
-  );
-}
-
-function PermissionsDialog({
-  role,
-  open,
-  onClose,
-}: {
-  role: Role;
-  open: boolean;
-  onClose: () => void;
-}) {
-  const headingId = useId();
-  return (
-    <ModalDialog open={open} onClose={onClose} labelledBy={headingId}>
-      <PanelChrome
-        eyebrow={`MY PERMISSIONS - ${formatRole(role).toUpperCase()}`}
-        title="What this role may do"
-        headingId={headingId}
-        onClose={onClose}
+    <li>
+      <Link
+        href={href}
+        role="menuitem"
+        onClick={onNavigate}
+        className={MENU_ITEM}
       >
-        <table className="w-full">
-          <tbody>
-            {permissionsFor(role).map((permission) => (
-              <tr key={permission.capability} className="align-top">
-                <td className="py-[var(--space-50)] pr-[var(--space-150)]">
-                  {permission.capability}
-                  <span className="label-text block font-normal">
-                    {permission.note}
-                  </span>
-                </td>
-                <td
-                  className={`notation py-[var(--space-50)] text-right ${
-                    permission.granted
-                      ? "text-positive-text"
-                      : "text-content-secondary"
-                  }`}
-                >
-                  {permission.granted ? "ALLOWED" : "DENIED"}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p className="label-text mt-[var(--space-150)] font-normal">
-          Derived from the route map and override rule in contracts/CONTRACT.md.
-          The server action is the enforcement boundary; this table only reports
-          it.
-        </p>
-      </PanelChrome>
-    </ModalDialog>
+        {label}
+      </Link>
+    </li>
   );
 }
-
-function HelpDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const headingId = useId();
-  return (
-    <ModalDialog open={open} onClose={onClose} labelledBy={headingId}>
-      <PanelChrome
-        eyebrow="HELP AND DOCUMENTATION"
-        title="How this build is specified"
-        headingId={headingId}
-        onClose={onClose}
-      >
-        <ul>
-          {DOCS.map((doc) => (
-            <li
-              key={doc.href}
-              className="flex items-baseline gap-[var(--space-100)] py-[var(--space-50)]"
-            >
-              <a
-                className="underline underline-offset-2"
-                target="_blank"
-                rel="noreferrer"
-                href={`${REPO_BLOB}${doc.href}`}
-              >
-                {doc.label}
-              </a>
-              <span className="label-text font-mono font-normal">
-                {doc.href.slice(1)}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </PanelChrome>
-    </ModalDialog>
-  );
-}
-
-type Panel = "permissions" | "help" | "sign-out" | null;
 
 export function UserMenu({ user }: { user: User }) {
   const { role, setRole } = useDemoRole();
-  const shellUi = useShellUi();
   const [open, setOpen] = useState(false);
-  const [panel, setPanel] = useState<Panel>(null);
+  const [signOutOpen, setSignOutOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -187,11 +74,6 @@ export function UserMenu({ user }: { user: User }) {
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [open]);
-
-  const openPanel = (next: Exclude<Panel, null>) => {
-    setOpen(false);
-    setPanel(next);
-  };
 
   return (
     <div ref={containerRef} className="relative">
@@ -230,9 +112,15 @@ export function UserMenu({ user }: { user: User }) {
             </p>
           </div>
 
+          {/*
+            The switcher, labeled a demo control INSIDE the menu rather than
+            shouted in the header - a reviewer still learns immediately that
+            identity is stubbed, and learns it in the place where a real tool
+            would offer profile controls.
+          */}
           <div className="border-t border-separator-tertiary p-[var(--space-150)]">
             <p className="notation text-content-secondary">
-              DEMO CONTROL &middot; ROLE
+              DEMO CONTROL &middot; SWITCH ROLE
             </p>
             <div className="mt-[var(--space-100)] flex">
               {ROLES.map((option: Role) => (
@@ -240,6 +128,7 @@ export function UserMenu({ user }: { user: User }) {
                   key={option}
                   type="button"
                   aria-pressed={role === option}
+                  title={ROLE_EXPLANATION[option]}
                   onClick={() => setRole(option)}
                   className={`action-text flex-1 border px-[var(--space-100)] py-[var(--space-50)] ${
                     role === option
@@ -251,81 +140,68 @@ export function UserMenu({ user }: { user: User }) {
                 </button>
               ))}
             </div>
+            <p className="label-text mt-[var(--space-100)] font-normal">
+              Stands in for KEYSTONE. Changing role changes what the UI offers;
+              the server re-reads it and enforces independently.
+            </p>
           </div>
 
-          <div className="border-t border-separator-tertiary py-[var(--space-50)]">
-            <button
-              type="button"
-              role="menuitem"
-              className={MENU_ITEM}
-              onClick={() => openPanel("permissions")}
-            >
-              Permissions
-              <span className="notation text-content-secondary">
-                {formatRole(role)}
-              </span>
-            </button>
-            <button
-              type="button"
-              role="menuitem"
-              className={MENU_ITEM}
-              onClick={() => {
-                setOpen(false);
-                shellUi.openIntegrationStatus();
-              }}
-            >
-              Integration status
-            </button>
-            <button
-              type="button"
-              role="menuitem"
-              className={MENU_ITEM}
-              onClick={() => openPanel("help")}
-            >
-              Help and documentation
-            </button>
-          </div>
-
-          <div className="border-t border-separator-tertiary py-[var(--space-50)]">
-            <button
-              type="button"
-              role="menuitem"
-              className={MENU_ITEM}
-              aria-haspopup="dialog"
-              onClick={() => openPanel("sign-out")}
-            >
-              Sign out
-              <span className="notation text-content-secondary">KEYSTONE</span>
-            </button>
-          </div>
+          <ul className="border-t border-separator-tertiary py-[var(--space-50)]">
+            <MenuLink
+              href="/access"
+              label="My permissions"
+              onNavigate={() => setOpen(false)}
+            />
+            <MenuLink
+              href="/integration"
+              label="Integration status"
+              onNavigate={() => setOpen(false)}
+            />
+            <MenuLink
+              href="/docs"
+              label="Help & documentation"
+              onNavigate={() => setOpen(false)}
+            />
+            <li>
+              <button
+                type="button"
+                role="menuitem"
+                aria-haspopup="dialog"
+                className={MENU_ITEM}
+                onClick={() => {
+                  setOpen(false);
+                  setSignOutOpen(true);
+                }}
+              >
+                Sign out
+              </button>
+            </li>
+          </ul>
         </div>
       ) : null}
 
-      <PermissionsDialog
-        role={role}
-        open={panel === "permissions"}
-        onClose={() => setPanel(null)}
-      />
-      <HelpDialog open={panel === "help"} onClose={() => setPanel(null)} />
       <StubModal
         kind="not-built"
         title="Sign out"
         wouldCall={["KEYSTONE"]}
-        open={panel === "sign-out"}
-        onClose={() => setPanel(null)}
+        open={signOutOpen}
+        onClose={() => setSignOutOpen(false)}
       >
         <p>
-          There is no session to end. Sign-in and sign-out belong to KEYSTONE
-          single sign-on, which is a named cut in docs/DECISIONS.md: the role
-          switcher above is a demo control and no authentication happens in this
-          environment.
+          There is nothing to sign out of. Single sign-on is a named cut in this
+          build, not an oversight: identity and entitlements belong to KEYSTONE,
+          and the role switcher in this menu is the visible stub standing in its
+          place.
         </p>
         <p>
-          In production this app would inherit the estate&apos;s idle policy -
-          the SSO session expires and the next server request bounces to the
-          identity provider, rather than the app running its own timer. No such
-          timer runs here, deliberately: a countdown that fires mid-walkthrough
-          would sabotage the demo it is meant to make credible.
+          A session control that ends a session the app never started would be
+          the one piece of theatre in a build whose whole argument is that it
+          does not do that.
+        </p>
+        <p className="text-content-secondary">
+          Idle-timeout warnings are cut for the same reason and one more: a
+          timeout banner that fires part-way through a recorded walkthrough is a
+          control that sabotages the demo it is meant to make realistic.
         </p>
       </StubModal>
     </div>

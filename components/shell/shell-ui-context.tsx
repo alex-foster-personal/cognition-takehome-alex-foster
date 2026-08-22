@@ -1,13 +1,18 @@
 "use client";
 
 import { createContext, useContext } from "react";
+import type { ExternalSystem } from "./external-systems";
 
-// The one shell affordance a modal anywhere in the app needs to reach: the
-// integration status panel, opened at a named system anchor. Lives in its own
-// file so components/modal/** can consume it without importing the shell.
+// The shell affordances a modal anywhere in the app needs to reach: the
+// estate registry parsed from the frozen contract (for upstream-system
+// descriptions), and the legacy in-shell integration panel opener. Lives in
+// its own file so components/modal/** can consume it without importing the
+// shell.
 
 export interface ShellUi {
-  /** Opens the integration status panel, scrolled to `systemId` when given. */
+  /** The estate, parsed live from contracts/external-systems.contract.md. */
+  systems: readonly ExternalSystem[];
+  /** Opens the in-shell integration status panel, scrolled to `systemId`. */
   openIntegrationStatus: (systemId?: string) => void;
 }
 

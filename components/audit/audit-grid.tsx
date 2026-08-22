@@ -1,78 +1,89 @@
 // The audit grid. Shared DataGrid in `grid` mode: 36px rows, monospaced ids
 // and timestamps, one line per event with ellipsis truncation on the detail
-// column. Rows are rendered in the order the seam returns them (ascending by
-// `createdAt`, criterion 10); this component never re-sorts or filters.
+// column. Rows are rendered in the order the caller passes them (the page
+// paginates newest-first); this component never re-sorts or filters.
 //
-// The sort claim rides in the grid's own caption slot rather than in page
-// prose, so the statement and the rows it describes cannot drift apart.
+// Columns follow the reference build: When (UTC) | User | Role | Case |
+// Activity. Role is a quiet eyebrow, the case id is the link (reading the log
+// and opening the case is the next move), and the activity kind is a grey
+// label prefixing the detail sentence rather than a tinted badge on every row.
 
 import Link from "next/link";
 import type { AuditEvent } from "@/contracts/types";
 import { DataGrid, type DataGridColumn } from "@/components/data-grid";
-import { formatEventType, formatTimestamp } from "@/lib/display";
+import {
+  EVENT_TYPE_EXPLANATION,
+  formatDateTime,
+  formatEventType,
+  formatRole,
+  instantTitle,
+} from "@/lib/display";
 
 const columns: readonly DataGridColumn<AuditEvent>[] = [
   {
     key: "createdAt",
-    header: "Timestamp",
-    width: "180px",
-    render: (event) => <span className="font-mono">{formatTimestamp(event.createdAt)}</span>,
+    header: "When (UTC)",
+    width: "160px",
+    render: (event) => (
+      // The grid truncates long values; the title carries the exact instant
+      // one hover away, per the instantTitle convention.
+      <span className="font-mono" title={instantTitle(event.createdAt)}>
+        {formatDateTime(event.createdAt)}
+      </span>
+    ),
+  },
+  {
+    key: "actorUserId",
+    header: "User",
+    width: "130px",
+    render: (event) => <span className="font-mono">{event.actorUserId}</span>,
+  },
+  {
+    key: "actorRole",
+    header: "Role",
+    width: "100px",
+    render: (event) => (
+      <span className="notation text-content-secondary">
+        {formatRole(event.actorRole)}
+      </span>
+    ),
   },
   {
     key: "caseId",
     header: "Case",
-    width: "200px",
+    width: "180px",
     render: (event) => (
-      // Reading the log and opening the case is the next move; linking saves
-      // retyping an id. `/case/[id]` is the frozen route (contracts/CONTRACT.md).
+      // `/case/[id]` is the frozen route (contracts/CONTRACT.md).
       <Link href={`/case/${event.caseId}`} className="font-mono">
         {event.caseId}
       </Link>
     ),
   },
   {
-    key: "actorUserId",
-    header: "Actor",
-    width: "150px",
-    render: (event) => <span className="font-mono">{event.actorUserId}</span>,
-  },
-  {
     key: "detail",
-    header: "Event",
-    // Activity kind is a quiet grey label prefixing the sentence, not a tinted
-    // badge on every row: with `decision_made` on most rows a badge column
-    // reads as decoration and outshouts the detail it labels.
+    header: "Activity",
     render: (event) => (
-      <>
-        <span className="notation text-content-secondary">{formatEventType(event.eventType)}</span>
-        <span className="text-content-secondary"> · </span>
+      <span title={event.detail}>
+        <span
+          className="notation mr-[var(--space-100)] text-content-secondary"
+          title={EVENT_TYPE_EXPLANATION[event.eventType]}
+        >
+          {formatEventType(event.eventType)}
+        </span>
         {event.detail}
-      </>
+      </span>
     ),
   },
 ];
 
-export function AuditGrid({
-  events,
-  page,
-  pageCount,
-}: {
-  events: readonly AuditEvent[];
-  page: number;
-  pageCount: number;
-}) {
+export function AuditGrid({ events }: { events: readonly AuditEvent[] }) {
   return (
     <DataGrid
       variant="grid"
       columns={columns}
       rows={events}
       rowKey={(event) => event.id}
-      emptyMessage="No audit events match this filter."
-      caption={
-        pageCount > 1
-          ? `Oldest first by event time (UTC). Page ${page} of ${pageCount}; page 1 is the most recent events.`
-          : "Oldest first by event time (UTC)."
-      }
+      emptyMessage="No audit events match this user."
     />
   );
 }

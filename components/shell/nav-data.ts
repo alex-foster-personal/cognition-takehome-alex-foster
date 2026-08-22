@@ -15,7 +15,7 @@ export const NAV_STATUS_LABEL: Record<NavStatus, string> = {
   live: "LIVE",
   planned: "PLANNED",
   "power-apps": "POWER APPS",
-  "power-apps-pilot": "POWER APPS - PILOT",
+  "power-apps-pilot": "POWER APPS PILOT",
 };
 
 export interface NavEntry {
@@ -237,4 +237,6 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   },
 ];
 
-export const NAV_ENTRIES: readonly NavEntry[] = NAV_GROUPS.flatMap((group) => group.entries);
+export const NAV_ENTRIES: readonly NavEntry[] = NAV_GROUPS.flatMap(
+  (group) => group.entries,
+);

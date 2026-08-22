@@ -16,8 +16,9 @@ import { AuditPagination } from "@/components/audit/audit-pagination";
 import { AuditStubActions } from "@/components/audit/audit-stub-actions";
 import { AUDIT_ROLES, loadIfAuditRole } from "@/components/audit/verify-access";
 import { listAuditEvents, listUsers } from "@/lib/data";
+import { formatCount } from "@/lib/display";
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 100;
 
 function firstParam(value: string | string[] | undefined): string | null {
   const raw = Array.isArray(value) ? value[0] : value;
@@ -43,43 +44,39 @@ export default async function AuditPage({
 
   // Decide, then load. The filter goes through the frozen seam, never a
   // client-side narrowing of an already-fetched list: the count below has to
-  // be the seam's count.
+  // be the seam's count. The unfiltered total is fetched alongside so the
+  // header can state "N of M events" honestly.
   const access = await loadIfAuditRole(
     (await cookies()).get("demo-role")?.value,
-    () =>
-      Promise.all([
-        listAuditEvents(
-          requestedActorId ? { actorUserId: requestedActorId } : undefined,
-        ),
-        listUsers(),
-      ]),
+    async () => {
+      const [all, users] = await Promise.all([listAuditEvents(), listUsers()]);
+      const filtered = requestedActorId
+        ? await listAuditEvents({ actorUserId: requestedActorId })
+        : all;
+      return { all, filtered, users };
+    },
   );
 
   if (!access.allowed) {
     return (
       <section className="mx-auto w-full max-w-[1180px] p-[var(--space-300)]">
-        <h1>Audit log</h1>
-        <p className="label-text mt-[var(--space-100)]">
-          Global append-only event log across all cases.
-        </p>
-        <div className="mt-[var(--space-200)]">
-          <RestrictedView allowed={AUDIT_ROLES} />
-        </div>
+        <RestrictedView allowed={AUDIT_ROLES} role={access.role} />
       </section>
     );
   }
 
-  const [events, users] = access.data;
+  const { all, filtered, users } = access.data;
 
-  // Rows read oldest-first (the seam's frozen order), but the window paginates
-  // from the newest end: page 1 is the most recent PAGE_SIZE events, so the
-  // landing screen is the current state of the log rather than its archaeology.
-  // Order within a page is untouched.
-  const total = events.length;
+  // The seam returns oldest-first (its frozen order, criterion 10); the page
+  // renders newest-first, so page 1's top row is the latest event and the
+  // landing screen is the current state of the log rather than its
+  // archaeology. Pagination walks forward from the newest end.
+  const newestFirst = [...filtered].reverse();
+  const total = newestFirst.length;
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const page = Math.min(requestedPage, pageCount);
-  const end = Math.max(0, total - (page - 1) * PAGE_SIZE);
-  const visible = events.slice(Math.max(0, end - PAGE_SIZE), end);
+  const start = (page - 1) * PAGE_SIZE;
+  const visible = newestFirst.slice(start, start + PAGE_SIZE);
 
   const actors: readonly ActorOption[] = users.map((user) => ({
     id: user.id,
@@ -93,38 +90,42 @@ export default async function AuditPage({
 
   return (
     <section className="mx-auto w-full max-w-[1180px] p-[var(--space-300)]">
-      <div className="flex items-start justify-between gap-[var(--space-200)]">
-        <div>
-          <h1>Audit log</h1>
-          <p className="label-text mt-[var(--space-100)]">
-            Global append-only event log across all cases.
-          </p>
-        </div>
+      <header className="mb-[var(--space-200)]">
+        <p className="notation text-content-secondary">AUDIT</p>
+        <h1 className="mt-[var(--space-50)]">Audit log</h1>
+        <p className="label-text mt-[var(--space-100)] font-normal">
+          Case activity across all records, newest first.
+        </p>
+      </header>
+
+      <ActorFilter
+        actors={actors}
+        selectedActorId={requestedActorId}
+        unknownActorId={unknownActorId}
+      />
+
+      <div className="flex flex-wrap items-center justify-between gap-[var(--space-200)] py-[var(--space-100)]">
+        <p className="numeric text-left text-[11px] text-content-secondary">
+          <span className="text-content-accent">{formatCount(total)}</span> of{" "}
+          {formatCount(all.length)} events
+          {total > PAGE_SIZE ? (
+            <>
+              {" "}
+              &middot; showing {formatCount(start + 1)}-
+              {formatCount(Math.min(start + PAGE_SIZE, total))}
+            </>
+          ) : null}
+        </p>
         <AuditStubActions />
       </div>
 
-      <div className="mt-[var(--space-300)] flex items-end justify-between gap-[var(--space-200)]">
-        <ActorFilter
-          actors={actors}
-          selectedActorId={requestedActorId}
-          unknownActorId={unknownActorId}
-        />
-        <p className="label-text">
-          Showing <span className="numeric">{visible.length}</span> of{" "}
-          <span className="numeric">{total}</span>{" "}
-          {total === 1 ? "event" : "events"}
-          {requestedActorId ? ` for ${requestedActorId}` : ""}
-        </p>
-      </div>
+      <AuditGrid events={visible} />
 
-      <div className="mt-[var(--space-150)]">
-        <AuditGrid events={visible} page={page} pageCount={pageCount} />
-      </div>
-
-      <div className="mt-[var(--space-200)]">
+      <div className="mt-[var(--space-100)]">
         <AuditPagination
           page={page}
           pageCount={pageCount}
+          pageSize={PAGE_SIZE}
           actorUserId={requestedActorId}
         />
       </div>

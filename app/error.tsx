@@ -2,9 +2,13 @@
 
 import { useEffect } from "react";
 
-// Styled failure page. A white screen or the framework's default error chrome
-// during a live walkthrough is a needless risk, and an internal tool that
-// fails without naming the support channel is not finished.
+// The error boundary stays loud - negative left-rule panel, no generic
+// apology - but the raw exception text goes to the console rather than the
+// screen. An operator needs "your changes were not saved" and a reference id
+// to quote at support; the stack string is for the person reading the logs,
+// and rendering it verbatim in user chrome is how internals leak into
+// screenshots. Fail-fast is unchanged: the boundary still fires on any
+// unhandled error and console.error carries the full detail.
 
 export default function Error({
   error,
@@ -14,41 +18,30 @@ export default function Error({
   reset: () => void;
 }) {
   useEffect(() => {
-    // The estate would collect this centrally; here it goes to the server log
-    // the demo is running in, which is the honest local equivalent.
     console.error(error);
   }, [error]);
 
   return (
     <div className="p-[var(--space-300)]">
       <div className="surface-panel max-w-[640px] border-l-2 border-l-negative-base">
-        <p className="notation text-negative-text">UNEXPECTED ERROR</p>
-        <h1 className="mt-[var(--space-100)]">This screen failed to render</h1>
-        <p className="mt-[var(--space-150)]">
-          The case data was not loaded, so nothing shown before this point
-          should be treated as current. No case was modified: every write in
-          this app is a single transaction that either commits with its audit
-          event or leaves the record untouched.
+        <p className="notation text-negative-text">ERROR</p>
+        <h1 className="mt-[var(--space-100)]">This page could not load</h1>
+        <p className="mt-[var(--space-150)]">Your changes were not saved.</p>
+        <p className="label-text mt-[var(--space-50)] font-normal">
+          The technical detail has been logged to the browser console.
         </p>
         {error.digest ? (
-          <p className="mt-[var(--space-150)]">
-            <span className="label-text">Reference</span>{" "}
-            <span className="font-mono">{error.digest}</span>
+          <p className="mt-[var(--space-50)] font-mono text-[11px] text-content-secondary">
+            Reference ID: {error.digest}
           </p>
         ) : null}
-        <div className="mt-[var(--space-200)] flex items-center gap-[var(--space-150)]">
-          <button
-            type="button"
-            onClick={reset}
-            className="action-text border border-accent-500 bg-accent-500 px-[var(--space-150)] py-[var(--space-50)] text-surface-primary hover:border-accent-600 hover:bg-accent-600"
-          >
-            Try again
-          </button>
-          <a href="/queue">Back to the review queue</a>
-        </div>
-        <p className="label-text mt-[var(--space-200)] font-normal">
-          Persisting? Raise it in #kyc-tooling with the reference above.
-        </p>
+        <button
+          type="button"
+          onClick={reset}
+          className="action-text mt-[var(--space-200)] border border-separator-secondary bg-surface-primary px-[var(--space-150)] py-[var(--space-50)] transition-colors hover:bg-selectable-hover"
+        >
+          Try again
+        </button>
       </div>
     </div>
   );

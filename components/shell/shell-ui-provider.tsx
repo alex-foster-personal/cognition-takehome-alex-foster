@@ -13,7 +13,9 @@ export function ShellUiProvider({
   systems: readonly ExternalSystem[];
   children: ReactNode;
 }) {
-  const [focusSystemId, setFocusSystemId] = useState<string | undefined>(undefined);
+  const [focusSystemId, setFocusSystemId] = useState<string | undefined>(
+    undefined,
+  );
   const [open, setOpen] = useState(false);
 
   const openIntegrationStatus = useCallback((systemId?: string) => {
@@ -23,7 +25,10 @@ export function ShellUiProvider({
     setOpen(true);
   }, []);
 
-  const value = useMemo(() => ({ openIntegrationStatus }), [openIntegrationStatus]);
+  const value = useMemo(
+    () => ({ systems, openIntegrationStatus }),
+    [systems, openIntegrationStatus],
+  );
 
   return (
     <ShellUiContext.Provider value={value}>

@@ -9,11 +9,27 @@
 import type { Role } from "@/contracts/types";
 import { formatRole } from "@/lib/display";
 
-export const ROLE_RANK: Record<Role, number> = { analyst: 1, supervisor: 2, admin: 3 };
+export const ROLE_RANK: Record<Role, number> = {
+  analyst: 1,
+  supervisor: 2,
+  admin: 3,
+};
 
-export function canSupersede(actingRole: Role, priorRole: Role | null): boolean {
+export function canSupersede(
+  actingRole: Role,
+  priorRole: Role | null,
+): boolean {
   if (priorRole === null) return true;
   return ROLE_RANK[actingRole] >= ROLE_RANK[priorRole];
+}
+
+/**
+ * Supervisor-rank capabilities: unlocking an override on a decided case, and
+ * (re)assigning a case. One rank comparison, same convention as canSupersede,
+ * enforced server-side in app/actions.ts and merely explained in the UI.
+ */
+export function canOverride(role: Role): boolean {
+  return ROLE_RANK[role] >= ROLE_RANK.supervisor;
 }
 
 /** `an analyst`, `a supervisor` - so the refusal copy reads as English. */

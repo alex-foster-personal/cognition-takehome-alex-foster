@@ -1,73 +1,97 @@
 import Link from "next/link";
+import { SLA_EXPLANATION } from "@/lib/display";
 import { chipClass } from "./chip";
-import { queueHref, UNASSIGNED, type QueueQuery, type QueryOverrides } from "./query";
+import { isFiltered, type QueueQuery } from "./query";
 
 // Quick views. Each one is nothing but a set of URL parameters the page
 // already understands, so a preset is shareable, bookmarkable, and cannot
-// drift away from what the filter panel can express.
-
-// TODO S2d owns the session and the role switcher. Until it lands there is no
-// signed-in identity to hang "My queue" off, so the demo analyst is named here
-// and replaced by the session user when the shell merges.
-export const DEMO_SESSION_USER_ID = "analyst-1";
-
-const LIVE = ["open", "in_review"] as const;
+// drift away from what the filter panel can express. A daily user lives in
+// one or two of these, not in the filter panel.
+//
+// Rendered on the server (the page resolves the demo role for "My queue")
+// and slotted into the client filter grid as its first row, so presets and
+// facets share one panel and one label column.
 
 interface Preset {
   label: string;
-  overrides: QueryOverrides;
+  href: string;
+  active: boolean;
+  title: string;
 }
 
-const PRESETS: readonly Preset[] = [
-  {
-    label: "My queue",
-    overrides: { assignee: DEMO_SESSION_USER_ID, status: LIVE, riskLevel: [], pastSla: false },
-  },
-  {
-    label: "Past SLA",
-    overrides: { pastSla: true, status: [], riskLevel: [], assignee: null },
-  },
-  {
-    label: "High risk",
-    overrides: { riskLevel: ["high"], status: LIVE, assignee: null, pastSla: false },
-  },
-  {
-    label: "Unassigned",
-    overrides: { assignee: UNASSIGNED, status: LIVE, riskLevel: [], pastSla: false },
-  },
-];
+export function QueueQuickViews({
+  query,
+  myUserId,
+}: {
+  query: QueueQuery;
+  /** The demo user for the current role cookie; null when unresolvable. */
+  myUserId: string | null;
+}) {
+  const presets: Preset[] = [
+    ...(myUserId
+      ? [
+          {
+            label: "My queue",
+            href: `/queue?assignee=${encodeURIComponent(myUserId)}&status=open,in_review`,
+            active: query.assignee === myUserId && !query.view,
+            title: `Live cases assigned to you (${myUserId}).`,
+          },
+        ]
+      : []),
+    {
+      label: "Overdue",
+      href: "/queue?view=sla",
+      active: query.view === "sla",
+      title: SLA_EXPLANATION,
+    },
+    {
+      label: "High risk",
+      href: "/queue?risk=high&status=open,in_review",
+      active:
+        query.riskLevel.length === 1 &&
+        query.riskLevel[0] === "high" &&
+        !query.view,
+      title:
+        "Live cases rated high risk: enhanced due diligence before a decision.",
+    },
+    {
+      label: "Unassigned",
+      href: "/queue?view=unassigned",
+      active: query.view === "unassigned",
+      title:
+        "Live cases no analyst owns yet. Supervisors assign from the case page.",
+    },
+  ];
 
-export function QueuePresets({ query }: { query: QueueQuery }) {
-  // Presets carry the sort and reset the page; everything else they state.
-  const base: QueueQuery = { ...query, page: 1 };
-  const current = queueHref(base);
   return (
-    <nav aria-label="Quick views" className="flex items-center gap-[var(--space-100)]">
-      <span className="notation w-[64px] shrink-0 text-content-secondary">Views</span>
-      <div className="flex flex-wrap items-center gap-[var(--space-50)]">
-        {PRESETS.map((preset) => {
-          const href = queueHref(base, { ...preset.overrides, query: "", page: 1 });
-          const active = href === current;
-          return (
+    <>
+      <span className="notation text-content-secondary">Quick views</span>
+      <nav
+        aria-label="Quick views"
+        className="flex flex-wrap items-center gap-x-[var(--space-200)] gap-y-[var(--space-100)]"
+      >
+        <span className="flex flex-wrap gap-[var(--space-50)]">
+          {presets.map((preset) => (
             <Link
               key={preset.label}
-              href={href}
-              aria-current={active ? "true" : undefined}
-              className={chipClass(active)}
+              href={preset.href}
+              title={preset.title}
+              aria-current={preset.active ? "true" : undefined}
+              className={chipClass(preset.active)}
             >
               {preset.label}
             </Link>
-          );
-        })}
-      </div>
-    </nav>
-  );
-}
-
-/** The `Past SLA` preset URL, so the header count can link straight at it. */
-export function pastSlaHref(query: QueueQuery): string {
-  return queueHref(
-    { ...query, page: 1 },
-    { pastSla: true, status: [], riskLevel: [], assignee: null, query: "", page: 1 },
+          ))}
+        </span>
+        {isFiltered(query) ? (
+          <Link
+            href="/queue"
+            className="action-text text-[var(--content-accent)] no-underline hover:text-content-primary"
+          >
+            Clear
+          </Link>
+        ) : null}
+      </nav>
+    </>
   );
 }
