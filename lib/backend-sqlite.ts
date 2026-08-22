@@ -208,7 +208,10 @@ export async function queryCases(
   const rows = conn.db
     .select({ kycCase: kycCases })
     .from(kycCases)
-    .innerJoin(applicants, eq(applicants.id, kycCases.applicantId))
+    // LEFT join: a case whose applicant row is missing must still appear in
+    // the queue. The name-search condition ORs against the case id, and
+    // `instr(NULL, ...)` is NULL (falsy), so search semantics are unchanged.
+    .leftJoin(applicants, eq(applicants.id, kycCases.applicantId))
     .where(conditions.length > 0 ? and(...conditions) : undefined)
     .orderBy(...caseOrderBy(sort))
     .all();

@@ -52,13 +52,16 @@ export default async function QueuePage({
 
   const filtered = matching.filter((kycCase: KycCase) => {
     if (query.pastSla && !isStale(kycCase, now)) return false;
-    if (query.assignee === UNASSIGNED && kycCase.assignedTo !== null) return false;
+    if (query.assignee === UNASSIGNED && kycCase.assignedTo !== null)
+      return false;
     return true;
   });
 
   const total = filtered.length;
   const grandTotal = everyCase.length;
-  const pastSlaTotal = everyCase.filter((kycCase) => isStale(kycCase, now)).length;
+  const pastSlaTotal = everyCase.filter((kycCase) =>
+    isStale(kycCase, now),
+  ).length;
 
   const pageCount = Math.ceil(total / PAGE_SIZE);
   const page = pageCount === 0 ? 1 : Math.min(query.page, pageCount);
@@ -71,13 +74,25 @@ export default async function QueuePage({
   // TODO S2a: once `listCases` is SQL-backed this wants a batch lookup (or the
   // name joined into the row) rather than N round trips.
   const applicantIds = [...new Set(rows.map((row) => row.applicantId))];
-  const applicants = await Promise.all(applicantIds.map((id) => getApplicantContext(id)));
+  const applicants = await Promise.all(
+    applicantIds.map((id) => getApplicantContext(id)),
+  );
   const applicantNames = new Map(
-    applicantIds.map((id, index) => [id, applicants[index].applicant?.fullName ?? id]),
+    applicantIds.map((id, index) => [
+      id,
+      applicants[index].applicant?.fullName ?? id,
+    ]),
   );
 
   const userNames = new Map(users.map((user) => [user.id, user.name]));
-  const isFiltered = total !== grandTotal;
+  // Derived from the QUERY, not from a count comparison: a filter that
+  // happens to match every row is still a filtered view and must offer Clear.
+  const isFiltered =
+    query.status.length > 0 ||
+    query.riskLevel.length > 0 ||
+    query.assignee !== null ||
+    query.query !== "" ||
+    query.pastSla;
   const clearedHref = queueHref(query, {
     status: [],
     riskLevel: [],
@@ -99,7 +114,8 @@ export default async function QueuePage({
         <div>
           <h1>Case queue</h1>
           <p className="label-text mt-[var(--space-50)] font-normal">
-            Cases awaiting review across the book. Decisions are logged and irreversible.
+            Cases awaiting review across the book. Decisions are logged and
+            irreversible.
           </p>
         </div>
         <div className="flex items-start gap-[var(--space-300)]">
@@ -113,7 +129,9 @@ export default async function QueuePage({
             <span className="numeric text-[24px] leading-none text-content-attention">
               {pastSlaTotal}
             </span>
-            <span className="notation mt-[var(--space-50)] text-content-secondary">Past SLA</span>
+            <span className="notation mt-[var(--space-50)] text-content-secondary">
+              Past SLA
+            </span>
           </Link>
           <QueueActions />
         </div>
@@ -151,10 +169,13 @@ export default async function QueuePage({
             now={now}
             emptyMessage={
               <span className="flex flex-col items-start gap-[var(--space-50)] py-[var(--space-200)]">
-                <span className="text-content-primary">No cases match these filters.</span>
+                <span className="text-content-primary">
+                  No cases match these filters.
+                </span>
                 <span>
-                  All <span className="numeric">{grandTotal}</span> cases are still here.{" "}
-                  <Link href={clearedHref}>Clear filters</Link> to see them.
+                  All <span className="numeric">{grandTotal}</span> cases are
+                  still here. <Link href={clearedHref}>Clear filters</Link> to
+                  see them.
                 </span>
               </span>
             }
