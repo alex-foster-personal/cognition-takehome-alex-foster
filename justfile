@@ -49,5 +49,17 @@ db-seed:
 db-reset:
     npm run db:reset
 
+# Quality ratchet: fail if any metric got worse than ops/quality/baseline.json.
+quality:
+    npm run quality
+
+# Bank improvements: rewrite the baseline at today's numbers (full run only).
+quality-baseline:
+    npm run quality:baseline
+
+# Ratchet without the slow evaluators (skips knip and jscpd).
+quality-fast:
+    npm run quality:fast
+
 # Lint and test in one command - what CI runs.
 check: lint test

@@ -1,0 +1,24 @@
+{
+  "generated": "2026-08-22T20:19:30.706Z",
+  "note": "Allowances only ever shrink (floors only ever rise). See ops/quality/README.md.",
+  "metrics": {
+    "eslint.total": 0,
+    "eslint.complexity": 0,
+    "eslint.coupling": 0,
+    "eslint.safety": 0,
+    "eslint.correctness": 0,
+    "eslint.style": 0,
+    "tsc.errors": 0,
+    "arch.contracts_broken": 0,
+    "frontend.import_cycles": 1,
+    "frontend.max_fan_in": 29,
+    "frontend.max_fan_out": 14,
+    "frontend.unused_files": 2,
+    "frontend.unused_exports": 48,
+    "frontend.unused_deps": 0,
+    "file_size.max_ts": 1335,
+    "file_size.over_limit_ts": 3,
+    "duplication.percent": 0,
+    "tests.count": 61
+  }
+}

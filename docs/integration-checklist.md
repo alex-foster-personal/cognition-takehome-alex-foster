@@ -76,6 +76,12 @@ Screenshots at 1280x800: `docs/ui/integration-queue.png`, `docs/ui/integration-c
 
 ### Deviations from the playbook
 
+- `package.json` carries a lane freeze in `contracts/ui.contract.md` section 1 ("no later lane
+  adds, removes, or bumps a dependency"). That freeze exists to stop dependency drift between the
+  seven parallel lanes, and it held for all of them. Post-integration finishing work amends the
+  file deliberately and disclosed: the `test:audit-guard` wiring, and the quality-gate scripts
+  plus three exact-pinned dev tools (knip, jscpd, dependency-cruiser). No existing dependency
+  version has been bumped.
 - `vitest.config.mts` is frozen after S1 "except for the globalSetup line below, which S2a owns";
   S2a exercised exactly that carve-out (uncommenting `globalSetup`). Stated here for completeness -
   nothing else in the file changed.
