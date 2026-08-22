@@ -62,10 +62,10 @@ Screenshots at 1280x800: `docs/ui/integration-queue.png`, `docs/ui/integration-c
   start remain unexercised pending a remote host.
 - **Live Watchman screening is UNVERIFIED in this session.** Everything ran in fixture-replay mode;
   no socket was opened. The shipped captures record their own provenance.
-- **`components/audit/verify-access.spy.mts` is not wired to anything.** It passes when run by hand,
-  but it is outside vitest's `tests/**/*.test.ts` include and absent from `package.json` scripts and
-  `just check`, so nothing runs it. `app/audit/page.tsx` describes it as a guard that "fails the
-  build"; today it does not.
+- ~~**`components/audit/verify-access.spy.mts` is not wired to anything.**~~ Closed Sat 22 Aug 2026:
+  wired as `npm run test:audit-guard` and chained into `npm test` (which `just check` runs), so the
+  guard now executes on every test run. The vitest config is frozen after S1, so the wiring lives in
+  `package.json` rather than the vitest include.
 - **The blinded design review in the playbook's review block was not run.** A blinded _code_ review
   was (findings above). Three lower-severity items it raised were left alone as out of scope for a
   P0/P1 pass: `queryCases` inner-joins `applicants` where a left join is safer, `isFiltered`

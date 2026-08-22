@@ -11,8 +11,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "vitest run",
+    "test": "vitest run && npm run test:audit-guard",
     "test:acceptance": "vitest run tests/acceptance",
+    "test:audit-guard": "tsx components/audit/verify-access.spy.mts",
     "db:push": "tsx db/push.ts",
     "db:seed": "tsx db/seed-cli.ts",
     "db:reset": "npm run db:push && npm run db:seed"
