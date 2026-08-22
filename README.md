@@ -10,7 +10,7 @@ This repository is agent-built. The application is produced by orchestrated Devi
 
 ## Build state
 
-This is the integrated product: all seven feature lanes are merged onto the scaffold, in the contract's merge order, with zero textual conflicts (no file was touched by two lanes - the ownership table in `contracts/ui.contract.md` held exactly). The product routes in the route map below (`/queue`, `/case/[id]`, `/audit`) build and serve, `npm run db:seed` seeds the full 1,200-case adversarial dataset, the read and write seams in `lib/data.ts` run real SQL against SQLite, and the screening seam in `lib/screening/index.ts` replays verified Watchman captures by default with an explicit opt-in live mode.
+This is the integrated product: all seven feature lanes are merged onto the scaffold, in the contract's merge order, with zero textual conflicts (no file was touched by two lanes - the ownership table in `contracts/ui.contract.md` held exactly). The product routes in the route map below (`/queue`, `/case/[id]`, `/audit`) build and serve, along with three supporting pages outside the contract's route map (`/docs`, `/access`, `/integration`), `npm run db:seed` seeds the full 1,200-case adversarial dataset, the read and write seams in `lib/data.ts` run real SQL against SQLite, and the screening seam in `lib/screening/index.ts` replays verified Watchman captures by default with an explicit opt-in live mode.
 
 This document was first written by the docs lane (`S2g`) in parallel with the six other lanes, against its own pre-merge branch; the integration pass re-verified every claim below against the merged tree and corrected the ones the merge had made stale. The [Verification status](#verification-status) section states exactly what was re-run.
 
@@ -122,9 +122,9 @@ Verified on the merged tree at integration, by running it:
 
 - `npm test`: `Test Files 5 passed (5)` / `Tests 36 passed (36)`, three consecutive runs.
 - `npm run test:acceptance`: `Test Files 4 passed (4)` / `Tests 14 passed (14)`. The scaffold's baseline was `13 passed | 1 skipped` against the in-memory reference backend; the one-file swap in `contracts/harness-resolver.ts` now registers the real SQLite backend, and the capability-conditional skip converted to a pass exactly as `contracts/ui.contract.md` section 9 specifies. No other number in the oracle moved.
-- `npm run lint` and `npm run build`: both exit 0; all four routes build.
+- `npm run lint` and `npm run build`: both exit 0; the four contract routes and the three supporting pages all build.
 - `npm run db:reset` (`db:push` then `db:seed`): seeds 1,200 cases / 1,161 applicants / 1,808 audit events deterministically, and the push step verifies both append-only audit triggers by attempting the forbidden `UPDATE` and `DELETE` and requiring them to fail.
-- `npm run dev`: serves `/`, `/queue`, `/case/[id]` and `/audit` with the shell mounted.
+- `npm run dev`: serves `/`, `/queue`, `/case/[id]` and `/audit` with the shell mounted, plus `/docs`, `/access` and `/integration`.
 - The `just` recipes were not separately re-run; each is a one-line delegation to the npm script above it, which is the property that makes re-running them redundant.
 
 - Containers, verified Sat 22 Aug 2026 on a remote Linux host against the merged tree (`7b5c86d`): `docker compose build` and first boot seeded on the fresh volume (1,200 cases; both append-only triggers re-verified in the boot log), `/queue` and `/audit` served 200 with real content and `/` issued its contract 307 to `/queue`, `docker compose down` without `-v` then `up` kept the database (entrypoint logged "already initialised - keeping it. Not seeding."), and the process list confirmed Next's standalone `node server.js`, not `next start`.

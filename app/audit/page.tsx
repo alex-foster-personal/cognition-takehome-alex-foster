@@ -15,6 +15,7 @@ import { AuditGrid } from "@/components/audit/audit-grid";
 import { AuditPagination } from "@/components/audit/audit-pagination";
 import { AuditStubActions } from "@/components/audit/audit-stub-actions";
 import { AUDIT_ROLES, loadIfAuditRole } from "@/components/audit/verify-access";
+import { DEFAULT_DEMO_ROLE } from "@/components/shell/permissions";
 import { listAuditEvents, listUsers } from "@/lib/data";
 import { formatCount } from "@/lib/display";
 
@@ -60,7 +61,13 @@ export default async function AuditPage({
   if (!access.allowed) {
     return (
       <section className="mx-auto w-full max-w-[1180px] p-[var(--space-300)]">
-        <RestrictedView allowed={AUDIT_ROLES} role={access.role} />
+        {/* The gate keys on the RAW cookie (absent = refuse, fail closed);
+            the copy shows the persona the shell renders for a cold visitor,
+            so the header and this sentence never disagree. */}
+        <RestrictedView
+          allowed={AUDIT_ROLES}
+          role={access.role ?? DEFAULT_DEMO_ROLE}
+        />
       </section>
     );
   }
