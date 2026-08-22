@@ -44,16 +44,20 @@ export default async function AuditPage({
   // Decide, then load. The filter goes through the frozen seam, never a
   // client-side narrowing of an already-fetched list: the count below has to
   // be the seam's count.
-  const access = await loadIfAuditRole((await cookies()).get("demo-role")?.value, () =>
-    Promise.all([
-      listAuditEvents(requestedActorId ? { actorUserId: requestedActorId } : undefined),
-      listUsers(),
-    ]),
+  const access = await loadIfAuditRole(
+    (await cookies()).get("demo-role")?.value,
+    () =>
+      Promise.all([
+        listAuditEvents(
+          requestedActorId ? { actorUserId: requestedActorId } : undefined,
+        ),
+        listUsers(),
+      ]),
   );
 
   if (!access.allowed) {
     return (
-      <section className="p-[var(--space-300)]">
+      <section className="mx-auto w-full max-w-[1180px] p-[var(--space-300)]">
         <h1>Audit log</h1>
         <p className="label-text mt-[var(--space-100)]">
           Global append-only event log across all cases.
@@ -88,7 +92,7 @@ export default async function AuditPage({
       : null;
 
   return (
-    <section className="p-[var(--space-300)]">
+    <section className="mx-auto w-full max-w-[1180px] p-[var(--space-300)]">
       <div className="flex items-start justify-between gap-[var(--space-200)]">
         <div>
           <h1>Audit log</h1>
@@ -107,7 +111,8 @@ export default async function AuditPage({
         />
         <p className="label-text">
           Showing <span className="numeric">{visible.length}</span> of{" "}
-          <span className="numeric">{total}</span> {total === 1 ? "event" : "events"}
+          <span className="numeric">{total}</span>{" "}
+          {total === 1 ? "event" : "events"}
           {requestedActorId ? ` for ${requestedActorId}` : ""}
         </p>
       </div>
@@ -117,7 +122,11 @@ export default async function AuditPage({
       </div>
 
       <div className="mt-[var(--space-200)]">
-        <AuditPagination page={page} pageCount={pageCount} actorUserId={requestedActorId} />
+        <AuditPagination
+          page={page}
+          pageCount={pageCount}
+          actorUserId={requestedActorId}
+        />
       </div>
     </section>
   );

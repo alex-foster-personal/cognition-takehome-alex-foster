@@ -17,7 +17,11 @@ import {
 } from "@/components/case/section";
 import { StubModalTrigger } from "@/components/modal";
 import { resolveActor } from "@/app/case/_lib/identity";
-import { canSupersede, capitalise, roleWithArticle } from "@/app/case/_lib/policy";
+import {
+  canSupersede,
+  capitalise,
+  roleWithArticle,
+} from "@/app/case/_lib/policy";
 import {
   getApplicantContext,
   getCase,
@@ -40,19 +44,24 @@ import { screenApplicant } from "@/lib/screening";
 const NO_IDENTITY_NOTICE =
   "No demo identity is set on this session. Pick a role to act on this case; the server refuses writes without one.";
 
-export default async function CasePage({ params }: { params: Promise<{ id: string }> }) {
+export default async function CasePage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
   const { id } = await params;
   const kycCase = await getCase(id);
   if (kycCase === null) notFound();
 
-  const [actor, priorDecision, context, events, users, screening] = await Promise.all([
-    resolveActor(),
-    getLatestDecision(kycCase.id),
-    getApplicantContext(kycCase.applicantId),
-    listAuditEvents({ caseId: kycCase.id }),
-    listUsers(),
-    screenApplicant(kycCase.applicantId),
-  ]);
+  const [actor, priorDecision, context, events, users, screening] =
+    await Promise.all([
+      resolveActor(),
+      getLatestDecision(kycCase.id),
+      getApplicantContext(kycCase.applicantId),
+      listAuditEvents({ caseId: kycCase.id }),
+      listUsers(),
+      screenApplicant(kycCase.applicantId),
+    ]);
 
   const applicant = context.applicant;
   const stale = isStale(kycCase, new Date());
@@ -63,7 +72,9 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
   // The same judgement the server action makes; rendered here only so the
   // disabled panel says why. Authorisation happens in app/actions.ts.
   const rankBlocked =
-    actor !== null && priorDecision !== null && !canSupersede(actor.role, priorDecision.decidedByRole);
+    actor !== null &&
+    priorDecision !== null &&
+    !canSupersede(actor.role, priorDecision.decidedByRole);
   const decisionBlockedReason =
     actor === null
       ? NO_IDENTITY_NOTICE
@@ -74,17 +85,27 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
         : null;
 
   return (
-    <div className="flex flex-col gap-[var(--space-150)] p-[var(--space-200)]">
+    <div className="mx-auto w-full max-w-[1180px] flex flex-col gap-[var(--space-150)] p-[var(--space-200)]">
       <header className="surface-panel flex flex-col gap-[var(--space-150)]">
         <div className="flex flex-wrap items-start justify-between gap-[var(--space-200)]">
           <div className="flex flex-col gap-[var(--space-50)]">
             {/* A reviewer opens a person, not a row: the applicant is the
                 headline and the case id is the reference above it. */}
-            <span className="notation font-mono text-content-secondary">{kycCase.id}</span>
+            <span className="notation font-mono text-content-secondary">
+              {kycCase.id}
+            </span>
             <div className="flex flex-wrap items-center gap-[var(--space-100)]">
-              <h1>{applicant === null ? "Applicant record unavailable" : applicant.fullName}</h1>
-              <Badge tone={statusTone(kycCase.status)}>{formatStatus(kycCase.status)}</Badge>
-              <Badge tone={riskTone(kycCase.riskLevel)}>{formatRisk(kycCase.riskLevel)} risk</Badge>
+              <h1>
+                {applicant === null
+                  ? "Applicant record unavailable"
+                  : applicant.fullName}
+              </h1>
+              <Badge tone={statusTone(kycCase.status)}>
+                {formatStatus(kycCase.status)}
+              </Badge>
+              <Badge tone={riskTone(kycCase.riskLevel)}>
+                {formatRisk(kycCase.riskLevel)} risk
+              </Badge>
               {stale ? <Badge tone="negative">Past SLA</Badge> : null}
             </div>
           </div>
@@ -98,19 +119,29 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
 
         <MetaStrip>
           <MetaItem label="Opened">
-            <span className="font-mono">{formatTimestamp(kycCase.createdAt)}</span>
+            <span className="font-mono">
+              {formatTimestamp(kycCase.createdAt)}
+            </span>
           </MetaItem>
           <MetaItem label="Last updated">
-            <span className="font-mono">{formatTimestamp(kycCase.updatedAt)}</span>
+            <span className="font-mono">
+              {formatTimestamp(kycCase.updatedAt)}
+            </span>
           </MetaItem>
           <MetaItem label="SLA due">
-            <span className={stale ? "font-mono text-content-attention" : "font-mono"}>
+            <span
+              className={
+                stale ? "font-mono text-content-attention" : "font-mono"
+              }
+            >
               {formatTimestamp(kycCase.slaDueAt)}
             </span>
           </MetaItem>
           <MetaItem label="Assigned">
             {assignee === null ? (
-              <span className="font-mono">{formatAssignee(kycCase.assignedTo)}</span>
+              <span className="font-mono">
+                {formatAssignee(kycCase.assignedTo)}
+              </span>
             ) : (
               <>
                 {assignee.name}
@@ -139,7 +170,8 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
             />
             <div className="flex flex-wrap items-baseline gap-[var(--space-100)]">
               <NotPlumbed system="BEACON">
-                Escalation is recorded here only; no referral is raised downstream.
+                Escalation is recorded here only; no referral is raised
+                downstream.
               </NotPlumbed>
               <StubModalTrigger
                 kind="not-plumbed"
@@ -149,13 +181,15 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
                 triggerClassName={ACTION_BUTTON_CLASS}
               >
                 <p>
-                  Escalating records the outcome on this case, moves it to escalated, and appends
-                  the reason to the audit trail. Handoff to BEACON&apos;s financial-crime queue is
-                  NOT PLUMBED in this environment.
+                  Escalating records the outcome on this case, moves it to
+                  escalated, and appends the reason to the audit trail. Handoff
+                  to BEACON&apos;s financial-crime queue is NOT PLUMBED in this
+                  environment.
                 </p>
                 <p className="text-content-secondary">
-                  No referral is created there and no investigator is notified, so an escalated case
-                  sits here until someone in this tool picks it up.
+                  No referral is created there and no investigator is notified,
+                  so an escalated case sits here until someone in this tool
+                  picks it up.
                 </p>
               </StubModalTrigger>
             </div>
@@ -173,7 +207,9 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
                   <span className="font-mono">{applicant.id}</span>
                 </Field>
                 <Field label="Date of birth">
-                  <span className="font-mono">{formatDate(applicant.dateOfBirth)}</span>
+                  <span className="font-mono">
+                    {formatDate(applicant.dateOfBirth)}
+                  </span>
                 </Field>
                 <Field label="Nationality">
                   <span className="font-mono">{applicant.nationality}</span>
@@ -201,27 +237,34 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
               >
                 <p>
                   This case carries a document count of{" "}
-                  <span className="font-mono">{kycCase.documentCount}</span>. The files themselves
-                  live in VAULTHOUSE, the firm&apos;s document vault, which is NOT PLUMBED in this
-                  environment.
+                  <span className="font-mono">{kycCase.documentCount}</span>.
+                  The files themselves live in VAULTHOUSE, the firm&apos;s
+                  document vault, which is NOT PLUMBED in this environment.
                 </p>
                 <p className="text-content-secondary">
-                  Meridian stores the count and nothing else — no file names, types, upload dates,
-                  or previews exist to show, and none are invented here.
+                  Meridian stores the count and nothing else — no file names,
+                  types, upload dates, or previews exist to show, and none are
+                  invented here.
                 </p>
               </StubModalTrigger>
             }
           >
             <p className="text-content-secondary">
-              <span className="font-mono text-content-primary">{kycCase.documentCount}</span> on
-              file. Meridian holds the count only — no file names, types, or previews.
+              <span className="font-mono text-content-primary">
+                {kycCase.documentCount}
+              </span>{" "}
+              on file. Meridian holds the count only — no file names, types, or
+              previews.
             </p>
           </Section>
 
           <ScreeningPanel result={screening} />
 
           <Section title="Applicant context" emphasis="primary">
-            <ApplicantContextPanel currentCaseId={kycCase.id} cases={context.cases} />
+            <ApplicantContextPanel
+              currentCaseId={kycCase.id}
+              cases={context.cases}
+            />
           </Section>
 
           <Section
@@ -234,12 +277,13 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
                 triggerClassName={ACTION_BUTTON_CLASS}
               >
                 <p>
-                  Free-text reviewer notes are NOT BUILT FOR DEMO. There is no notes table in this
-                  build, so nothing can be written or read here.
+                  Free-text reviewer notes are NOT BUILT FOR DEMO. There is no
+                  notes table in this build, so nothing can be written or read
+                  here.
                 </p>
                 <p className="text-content-secondary">
-                  Decision reasons, captured in the audit trail below, are the only narrative record
-                  this environment keeps.
+                  Decision reasons, captured in the audit trail below, are the
+                  only narrative record this environment keeps.
                 </p>
               </StubModalTrigger>
             }

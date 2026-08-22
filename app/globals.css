@@ -83,7 +83,8 @@
    * unicode-range, so the chain below resolves per script. The trailing
    * generics apply if a document renders outside that layout, and cover the
    * scripts we do not ship a subset for (Arabic, Hebrew, CJK, Thai, Indic). */
-  --font-open-sans: var(--font-open-sans-latin), var(--font-open-sans-latin-ext),
+  --font-open-sans:
+    var(--font-open-sans-latin), var(--font-open-sans-latin-ext),
     var(--font-open-sans-greek), var(--font-open-sans-cyrillic);
   --font-pt-mono: var(--font-pt-mono-latin), var(--font-pt-mono-latin-ext);
   --font-sans: var(--font-open-sans), system-ui, sans-serif;
@@ -192,8 +193,9 @@
 
   html {
     font-family: var(--font-sans);
-    font-size: var(--text-body);
     line-height: var(--leading-ui);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   body {
@@ -202,6 +204,11 @@
     font-size: var(--text-body);
     font-weight: var(--weight-body);
     line-height: var(--leading-ui);
+  }
+
+  ::selection {
+    background: var(--selectable-selected);
+    color: var(--content-primary);
   }
 
   h1,
@@ -253,16 +260,18 @@
     font-weight: var(--weight-strong);
   }
 
-  /* Notation style: badges and footnotes. */
+  /* Notation style: badges and footnotes. Sans, like the reference; the mono
+   * face is reserved for .numeric and identifiers. */
   .notation {
-    font-family: var(--font-mono);
+    font-family: inherit;
     font-size: var(--text-notation);
     font-weight: var(--weight-strong);
-    letter-spacing: 0.08em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
   }
 
   .action-text {
+    font-size: var(--text-label);
     font-weight: var(--weight-strong);
     letter-spacing: 0.6px;
     text-align: center;

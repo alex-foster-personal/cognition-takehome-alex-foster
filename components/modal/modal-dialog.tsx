@@ -14,7 +14,11 @@ export interface ModalDialogProps {
   onClose: () => void;
   /** id of the element naming the dialog, wired to aria-labelledby. */
   labelledBy: string;
-  /** Panel width in px. A prop, not a class, so it cannot collide with the base width utility. */
+  /**
+   * Panel width in px. A prop, not a class, so it cannot collide with the base
+   * width utility. Omitted, the dialog takes the reference stub-modal recipe:
+   * min(34rem, calc(100vw - 3rem)).
+   */
   width?: number;
   className?: string;
   children: ReactNode;
@@ -24,7 +28,7 @@ export function ModalDialog({
   open,
   onClose,
   labelledBy,
-  width = 560,
+  width,
   className,
   children,
 }: ModalDialogProps) {
@@ -49,8 +53,11 @@ export function ModalDialog({
       onClick={(event) => {
         if (event.target === ref.current) onClose();
       }}
-      style={{ width }}
-      className={`m-auto max-w-[calc(100vw-var(--space-400))] border border-separator-secondary bg-surface-primary p-0 text-content-primary shadow-[var(--shadow-overlay)] backdrop:bg-[rgba(0,0,0,0.45)] ${className ?? ""}`}
+      style={{
+        width:
+          width !== undefined ? `${width}px` : "min(34rem, calc(100vw - 3rem))",
+      }}
+      className={`m-auto max-w-[calc(100vw-3rem)] border border-separator-secondary bg-surface-primary p-0 text-content-primary backdrop:bg-[rgba(0,0,0,0.40)] ${className ?? ""}`}
     >
       <div onClick={(event) => event.stopPropagation()}>{children}</div>
     </dialog>

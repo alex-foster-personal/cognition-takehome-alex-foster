@@ -6,7 +6,13 @@ import { useEffect } from "react";
 // during a live walkthrough is a needless risk, and an internal tool that
 // fails without naming the support channel is not finished.
 
-export default function Error({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+export default function Error({
+  error,
+  reset,
+}: {
+  error: Error & { digest?: string };
+  reset: () => void;
+}) {
   useEffect(() => {
     // The estate would collect this centrally; here it goes to the server log
     // the demo is running in, which is the honest local equivalent.
@@ -19,9 +25,10 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
         <p className="notation text-negative-text">UNEXPECTED ERROR</p>
         <h1 className="mt-[var(--space-100)]">This screen failed to render</h1>
         <p className="mt-[var(--space-150)]">
-          The case data was not loaded, so nothing shown before this point should be treated as
-          current. No case was modified: every write in this app is a single transaction that either
-          commits with its audit event or leaves the record untouched.
+          The case data was not loaded, so nothing shown before this point
+          should be treated as current. No case was modified: every write in
+          this app is a single transaction that either commits with its audit
+          event or leaves the record untouched.
         </p>
         {error.digest ? (
           <p className="mt-[var(--space-150)]">
@@ -33,7 +40,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
           <button
             type="button"
             onClick={reset}
-            className="action-text border border-accent-600 bg-accent-600 px-[var(--space-150)] py-[var(--space-50)] text-surface-primary"
+            className="action-text border border-accent-500 bg-accent-500 px-[var(--space-150)] py-[var(--space-50)] text-surface-primary hover:border-accent-600 hover:bg-accent-600"
           >
             Try again
           </button>

@@ -28,13 +28,22 @@ export interface BadgeProps {
   tone: Tone;
   /** `loud` is a solid fill; at most one per screen. */
   emphasis?: "default" | "loud";
+  /** Hover explanation for the state the badge names. */
+  title?: string;
   children: ReactNode;
 }
 
-export function Badge({ tone, emphasis = "default", children }: BadgeProps) {
-  const toneClasses = emphasis === "loud" ? LOUD_CLASSES[tone] : TONE_CLASSES[tone];
+export function Badge({
+  tone,
+  emphasis = "default",
+  title,
+  children,
+}: BadgeProps) {
+  const toneClasses =
+    emphasis === "loud" ? LOUD_CLASSES[tone] : TONE_CLASSES[tone];
   return (
     <span
+      title={title}
       className={`notation inline-flex items-center border px-[var(--space-75)] py-[var(--space-25)] ${toneClasses}`}
     >
       {children}

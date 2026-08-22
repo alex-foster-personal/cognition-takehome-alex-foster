@@ -19,7 +19,11 @@ export interface DecisionPanelProps {
   blockedReason: string | null;
 }
 
-export function DecisionPanel({ caseId, renderedPriorDecisionId, blockedReason }: DecisionPanelProps) {
+export function DecisionPanel({
+  caseId,
+  renderedPriorDecisionId,
+  blockedReason,
+}: DecisionPanelProps) {
   // No outcome is pre-selected: a KYC decision is never a default, and an
   // operator who types a reason and submits must have chosen approve, reject
   // or escalate deliberately.
@@ -28,21 +32,26 @@ export function DecisionPanel({ caseId, renderedPriorDecisionId, blockedReason }
   // outcome and the typed reason on screen. React resets the form once the
   // action resolves, which would otherwise pair a preserved reason with a
   // silently re-selected outcome.
-  const [selectedAction, setSelectedAction] = useState<DecisionAction | null>(null);
+  const [selectedAction, setSelectedAction] = useState<DecisionAction | null>(
+    null,
+  );
   const [reason, setReason] = useState("");
   // React's form reset clears the radios in the DOM without changing state, so
   // the group is remounted on every attempt to put the rendered selection back
   // in step with the value that will actually be submitted.
   const [attempt, setAttempt] = useState(0);
-  const [result, formAction, pending] = useActionState(async (previous: ActionResult, formData: FormData) => {
-    const next = await decideCaseAction(previous, formData);
-    if (next.status === "success") {
-      setSelectedAction(null);
-      setReason("");
-    }
-    setAttempt((count) => count + 1);
-    return next;
-  }, IDLE_RESULT);
+  const [result, formAction, pending] = useActionState(
+    async (previous: ActionResult, formData: FormData) => {
+      const next = await decideCaseAction(previous, formData);
+      if (next.status === "success") {
+        setSelectedAction(null);
+        setReason("");
+      }
+      setAttempt((count) => count + 1);
+      return next;
+    },
+    IDLE_RESULT,
+  );
   const disabled = blockedReason !== null || pending;
   // The server refuses an empty reason or a missing outcome; the button says so
   // before the click rather than after the commit.
@@ -51,7 +60,11 @@ export function DecisionPanel({ caseId, renderedPriorDecisionId, blockedReason }
   return (
     <form action={formAction} className="flex flex-col gap-[var(--space-150)]">
       <input type="hidden" name="caseId" value={caseId} />
-      <input type="hidden" name="renderedPriorDecisionId" value={renderedPriorDecisionId ?? ""} />
+      <input
+        type="hidden"
+        name="renderedPriorDecisionId"
+        value={renderedPriorDecisionId ?? ""}
+      />
 
       <fieldset
         disabled={disabled}
@@ -61,7 +74,10 @@ export function DecisionPanel({ caseId, renderedPriorDecisionId, blockedReason }
           <span className="label-text">Decision</span>
           <div key={attempt} className="flex flex-wrap gap-[var(--space-200)]">
             {ACTIONS.map((action) => (
-              <label key={action} className="flex items-center gap-[var(--space-75)]">
+              <label
+                key={action}
+                className="flex items-center gap-[var(--space-75)]"
+              >
                 <input
                   type="radio"
                   name="action"
@@ -94,7 +110,7 @@ export function DecisionPanel({ caseId, renderedPriorDecisionId, blockedReason }
           <button
             type="submit"
             disabled={incomplete}
-            className="action-text h-[var(--size-base)] self-start border border-[var(--accent-600)] bg-[var(--accent-600)] px-[var(--space-200)] text-surface-primary hover:bg-[var(--accent-500)] disabled:opacity-50"
+            className="action-text h-[var(--size-base)] self-start border border-[var(--accent-500)] bg-[var(--accent-500)] px-[var(--space-200)] text-surface-primary hover:border-[var(--accent-600)] hover:bg-[var(--accent-600)] disabled:opacity-50"
           >
             {pending ? "Recording…" : "Record decision"}
           </button>

@@ -109,7 +109,7 @@ export default async function QueuePage({
     // The page reads top to bottom as one composition: what this screen is and
     // what is on fire, then the controls that narrow it, then the count of what
     // survived, then the grid. One gutter, one rhythm.
-    <div className="flex flex-col gap-[var(--space-300)] p-[var(--space-300)]">
+    <div className="mx-auto w-full max-w-[1180px] flex flex-col gap-[var(--space-300)] p-[var(--space-300)]">
       <header className="flex items-start justify-between gap-[var(--space-300)] border-b border-b-[var(--separator-secondary)] pb-[var(--space-200)]">
         <div>
           <h1>Case queue</h1>

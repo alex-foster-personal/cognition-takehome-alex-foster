@@ -68,7 +68,11 @@ export function DataGrid<Row>({
 
   return (
     <table className="w-full border-collapse bg-surface-primary text-left table-fixed">
-      {caption ? <caption className="label-text text-left pb-[var(--space-100)]">{caption}</caption> : null}
+      {caption ? (
+        <caption className="label-text text-left pb-[var(--space-100)]">
+          {caption}
+        </caption>
+      ) : null}
       <thead>
         <tr>
           {columns.map((column, index) => (
@@ -77,7 +81,7 @@ export function DataGrid<Row>({
               scope="col"
               style={column.width ? { width: column.width } : undefined}
               className={[
-                "label-text relative h-[var(--size-row)] px-[var(--space-100)] font-semibold",
+                "label-text relative h-[var(--size-row)] px-[var(--space-100)] font-semibold uppercase tracking-[0.08em] text-[10px]",
                 "border-b border-b-[var(--separator-secondary)] bg-surface-primary",
                 column.align === "right" ? "text-right" : "text-left",
                 // Half-height, vertically centred column separator - the
@@ -106,7 +110,8 @@ export function DataGrid<Row>({
           rows.map((row) => {
             const key = rowKey(row);
             const tone = rowTone?.(row) ?? null;
-            const isSelected = selectedRowKey !== null && selectedRowKey === key;
+            const isSelected =
+              selectedRowKey !== null && selectedRowKey === key;
             return (
               <tr
                 key={key}

@@ -33,10 +33,14 @@ const DOCS: readonly { href: string; label: string }[] = [
   { href: "/README.md", label: "README" },
   { href: "/docs/DECISIONS.md", label: "Key decisions" },
   { href: "/contracts/CONTRACT.md", label: "Frozen contract" },
-  { href: "/contracts/external-systems.contract.md", label: "External systems contract" },
+  {
+    href: "/contracts/external-systems.contract.md",
+    label: "External systems contract",
+  },
 ];
 
-const REPO_BLOB = "https://github.com/alex-foster-personal/cognition-takehome-alex-foster/blob/main";
+const REPO_BLOB =
+  "https://github.com/alex-foster-personal/cognition-takehome-alex-foster/blob/main";
 
 function PanelChrome({
   eyebrow,
@@ -60,7 +64,11 @@ function PanelChrome({
             {title}
           </h2>
         </div>
-        <button type="button" className="notation text-content-secondary" onClick={onClose}>
+        <button
+          type="button"
+          className="notation text-content-secondary"
+          onClick={onClose}
+        >
           CLOSE
         </button>
       </div>
@@ -93,11 +101,15 @@ function PermissionsDialog({
               <tr key={permission.capability} className="align-top">
                 <td className="py-[var(--space-50)] pr-[var(--space-150)]">
                   {permission.capability}
-                  <span className="label-text block font-normal">{permission.note}</span>
+                  <span className="label-text block font-normal">
+                    {permission.note}
+                  </span>
                 </td>
                 <td
                   className={`notation py-[var(--space-50)] text-right ${
-                    permission.granted ? "text-positive-text" : "text-content-secondary"
+                    permission.granted
+                      ? "text-positive-text"
+                      : "text-content-secondary"
                   }`}
                 >
                   {permission.granted ? "ALLOWED" : "DENIED"}
@@ -107,8 +119,9 @@ function PermissionsDialog({
           </tbody>
         </table>
         <p className="label-text mt-[var(--space-150)] font-normal">
-          Derived from the route map and override rule in contracts/CONTRACT.md. The server action
-          is the enforcement boundary; this table only reports it.
+          Derived from the route map and override rule in contracts/CONTRACT.md.
+          The server action is the enforcement boundary; this table only reports
+          it.
         </p>
       </PanelChrome>
     </ModalDialog>
@@ -127,7 +140,10 @@ function HelpDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
       >
         <ul>
           {DOCS.map((doc) => (
-            <li key={doc.href} className="flex items-baseline gap-[var(--space-100)] py-[var(--space-50)]">
+            <li
+              key={doc.href}
+              className="flex items-baseline gap-[var(--space-100)] py-[var(--space-50)]"
+            >
               <a
                 className="underline underline-offset-2"
                 target="_blank"
@@ -136,7 +152,9 @@ function HelpDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
               >
                 {doc.label}
               </a>
-              <span className="label-text font-mono font-normal">{doc.href.slice(1)}</span>
+              <span className="label-text font-mono font-normal">
+                {doc.href.slice(1)}
+              </span>
             </li>
           ))}
         </ul>
@@ -184,12 +202,16 @@ export function UserMenu({ user }: { user: User }) {
         onClick={() => setOpen((value) => !value)}
         className="flex items-center gap-[var(--space-100)] px-[var(--space-100)] py-[var(--space-50)] hover:bg-selectable-hover"
       >
-        <span className="avatar-circle flex h-[28px] w-[28px] items-center justify-center bg-accent-600 text-surface-primary">
-          <span className="notation">{initials(user.name)}</span>
+        <span className="avatar-circle flex h-[28px] w-[28px] items-center justify-center bg-accent-500 text-surface-primary">
+          <span className="text-[11px] font-semibold">
+            {initials(user.name)}
+          </span>
         </span>
         <span className="text-left leading-tight">
           <span className="block font-semibold">{user.name}</span>
-          <span className="label-text block font-normal">{formatRole(role)}</span>
+          <span className="label-text block font-normal">
+            {formatRole(role)}
+          </span>
         </span>
       </button>
 
@@ -203,12 +225,15 @@ export function UserMenu({ user }: { user: User }) {
             <p className="mt-[var(--space-50)] font-semibold">{user.name}</p>
             <p className="label-text font-normal">{user.email}</p>
             <p className="label-text font-normal">
-              <span className="font-mono">{user.id}</span> &middot; {formatRole(role)}
+              <span className="font-mono">{user.id}</span> &middot;{" "}
+              {formatRole(role)}
             </p>
           </div>
 
           <div className="border-t border-separator-tertiary p-[var(--space-150)]">
-            <p className="notation text-content-secondary">DEMO CONTROL &middot; ROLE</p>
+            <p className="notation text-content-secondary">
+              DEMO CONTROL &middot; ROLE
+            </p>
             <div className="mt-[var(--space-100)] flex">
               {ROLES.map((option: Role) => (
                 <button
@@ -236,7 +261,9 @@ export function UserMenu({ user }: { user: User }) {
               onClick={() => openPanel("permissions")}
             >
               Permissions
-              <span className="notation text-content-secondary">{formatRole(role)}</span>
+              <span className="notation text-content-secondary">
+                {formatRole(role)}
+              </span>
             </button>
             <button
               type="button"
@@ -288,15 +315,17 @@ export function UserMenu({ user }: { user: User }) {
         onClose={() => setPanel(null)}
       >
         <p>
-          There is no session to end. Sign-in and sign-out belong to KEYSTONE single sign-on, which
-          is a named cut in docs/DECISIONS.md: the role switcher above is a demo control and no
-          authentication happens in this environment.
+          There is no session to end. Sign-in and sign-out belong to KEYSTONE
+          single sign-on, which is a named cut in docs/DECISIONS.md: the role
+          switcher above is a demo control and no authentication happens in this
+          environment.
         </p>
         <p>
-          In production this app would inherit the estate&apos;s idle policy - the SSO session
-          expires and the next server request bounces to the identity provider, rather than the app
-          running its own timer. No such timer runs here, deliberately: a countdown that fires
-          mid-walkthrough would sabotage the demo it is meant to make credible.
+          In production this app would inherit the estate&apos;s idle policy -
+          the SSO session expires and the next server request bounces to the
+          identity provider, rather than the app running its own timer. No such
+          timer runs here, deliberately: a countdown that fires mid-walkthrough
+          would sabotage the demo it is meant to make credible.
         </p>
       </StubModal>
     </div>
