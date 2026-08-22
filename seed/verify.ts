@@ -21,6 +21,7 @@ import {
   STALE_IN_REVIEW_CASES,
   STALE_IN_REVIEW_TOTAL,
   SUPERSEDED_CASES,
+  TOTAL_TWO_DECISION_CASES,
   TZ_BOUNDARY_ROWS,
   UNICODE_APPLICANTS,
 } from "@/seed/oddities";
@@ -45,7 +46,11 @@ async function main(): Promise<void> {
     console.log(`[verify] ${DB_PATH}\n`);
 
     for (const [table, expected] of Object.entries(EXPECTED_COUNTS)) {
-      check(`count ${table}`, scalar(`SELECT COUNT(*) AS n FROM ${table}`), expected);
+      check(
+        `count ${table}`,
+        scalar(`SELECT COUNT(*) AS n FROM ${table}`),
+        expected,
+      );
     }
 
     check(
@@ -58,7 +63,10 @@ async function main(): Promise<void> {
       UNICODE_APPLICANTS.length,
     );
     for (const row of UNICODE_APPLICANTS) {
-      const stored = one<{ full_name: string }>("SELECT full_name FROM applicants WHERE id = ?", row.id);
+      const stored = one<{ full_name: string }>(
+        "SELECT full_name FROM applicants WHERE id = ?",
+        row.id,
+      );
       check(`  ${row.id} name round-trips`, stored?.full_name, row.fullName);
     }
 
@@ -66,8 +74,13 @@ async function main(): Promise<void> {
       "duplicate applicants: same name, DOB one day apart",
       DUPLICATE_PAIRS.filter((pair) => {
         const rows = conn.sqlite
-          .prepare("SELECT full_name, date_of_birth FROM applicants WHERE id IN (?, ?)")
-          .all(pair.ids[0], pair.ids[1]) as { full_name: string; date_of_birth: string }[];
+          .prepare(
+            "SELECT full_name, date_of_birth FROM applicants WHERE id IN (?, ?)",
+          )
+          .all(pair.ids[0], pair.ids[1]) as {
+          full_name: string;
+          date_of_birth: string;
+        }[];
         return (
           rows.length === 2 &&
           rows[0].full_name === rows[1].full_name &&
@@ -79,7 +92,10 @@ async function main(): Promise<void> {
 
     check(
       `${MULTI_CASE_APPLICANT.id} case count`,
-      scalar("SELECT COUNT(*) AS n FROM kyc_cases WHERE applicant_id = ?", MULTI_CASE_APPLICANT.id),
+      scalar(
+        "SELECT COUNT(*) AS n FROM kyc_cases WHERE applicant_id = ?",
+        MULTI_CASE_APPLICANT.id,
+      ),
       MULTI_CASE_APPLICANT.caseCount,
     );
 
@@ -115,7 +131,11 @@ async function main(): Promise<void> {
       LEGACY_MISSING_REASON_TOTAL,
     );
     for (const named of LEGACY_NAMED_CASES) {
-      const row = one<{ case_id: string; reason: string; is_legacy_missing_reason: number }>(
+      const row = one<{
+        case_id: string;
+        reason: string;
+        is_legacy_missing_reason: number;
+      }>(
         "SELECT case_id, reason, is_legacy_missing_reason FROM decisions WHERE id = ?",
         named.decisionId,
       );
@@ -135,28 +155,56 @@ async function main(): Promise<void> {
       TZ_BOUNDARY_ROWS.length,
     );
     for (const row of TZ_BOUNDARY_ROWS.slice(0, 4)) {
-      const column = { createdAt: "created_at", updatedAt: "updated_at", slaDueAt: "sla_due_at" }[
-        row.field
-      ];
+      const column = {
+        createdAt: "created_at",
+        updatedAt: "updated_at",
+        slaDueAt: "sla_due_at",
+      }[row.field];
       check(
         `  ${row.caseId}.${column} stored verbatim`,
-        one<Record<string, string>>(`SELECT ${column} AS v FROM kyc_cases WHERE id = ?`, row.caseId)
-          ?.v,
+        one<Record<string, string>>(
+          `SELECT ${column} AS v FROM kyc_cases WHERE id = ?`,
+          row.caseId,
+        )?.v,
         row.literal,
       );
     }
 
+    // The 29 pinned SUPERSEDED_CASES are always analyst-then-supervisor.
+    // seed/generate.ts's history-padding pass adds the same shape - a
+    // decision whose role is outranked by the case's final decision - to
+    // other eligible single-decision terminal cases, so the two-decision
+    // total is bigger than the pinned list but the "supervisor overrode /
+    // admin overrode" ordering must still hold for every one of them.
     check(
-      "cases with a superseded analyst decision",
+      "cases with a superseded prior decision (pinned 29 + organic)",
       scalar(
         `SELECT COUNT(*) AS n FROM (
            SELECT case_id FROM decisions GROUP BY case_id HAVING COUNT(*) = 2
          )`,
       ),
+      TOTAL_TWO_DECISION_CASES,
+    );
+    check(
+      "  all pinned SUPERSEDED_CASES are analyst first, supervisor second",
+      scalar(
+        `SELECT COUNT(*) AS n FROM (
+           SELECT case_id,
+                  MIN(created_at) AS first_at,
+                  MAX(created_at) AS last_at
+             FROM decisions
+            WHERE case_id IN (${SUPERSEDED_CASES.map(() => "?").join(",")})
+            GROUP BY case_id HAVING COUNT(*) = 2
+         ) d
+         JOIN decisions first ON first.case_id = d.case_id AND first.created_at = d.first_at
+         JOIN decisions last  ON last.case_id  = d.case_id AND last.created_at  = d.last_at
+        WHERE first.decided_by_role = 'analyst' AND last.decided_by_role = 'supervisor'`,
+        ...SUPERSEDED_CASES,
+      ),
       SUPERSEDED_CASES.length,
     );
     check(
-      "  analyst first, supervisor second in all of them",
+      "  every superseded case's first decision is outranked by its final one",
       scalar(
         `SELECT COUNT(*) AS n FROM (
            SELECT case_id,
@@ -166,15 +214,20 @@ async function main(): Promise<void> {
          ) d
          JOIN decisions first ON first.case_id = d.case_id AND first.created_at = d.first_at
          JOIN decisions last  ON last.case_id  = d.case_id AND last.created_at  = d.last_at
-        WHERE first.decided_by_role = 'analyst' AND last.decided_by_role = 'supervisor'`,
+        WHERE (first.decided_by_role = 'analyst' AND last.decided_by_role IN ('supervisor', 'admin'))
+           OR (first.decided_by_role = 'supervisor' AND last.decided_by_role = 'admin')`,
       ),
-      SUPERSEDED_CASES.length,
+      TOTAL_TWO_DECISION_CASES,
     );
 
     // --- append-only triggers ---------------------------------------------
     const victim = one<{ id: string }>("SELECT id FROM audit_events LIMIT 1");
     for (const [label, statement, args] of [
-      ["UPDATE", "UPDATE audit_events SET detail = ? WHERE id = ?", ["tampered", victim.id]],
+      [
+        "UPDATE",
+        "UPDATE audit_events SET detail = ? WHERE id = ?",
+        ["tampered", victim.id],
+      ],
       ["DELETE", "DELETE FROM audit_events WHERE id = ?", [victim.id]],
     ] as const) {
       let threw = false;
@@ -221,9 +274,21 @@ async function main(): Promise<void> {
       target.id,
     );
     check("stale prior decision is rejected", rejected, true);
-    check("  no decision row written", scalar("SELECT COUNT(*) AS n FROM decisions"), before.decisions);
-    check("  no audit row written", scalar("SELECT COUNT(*) AS n FROM audit_events"), before.audit);
-    check("  case untouched", [after.status, after.updated_at], [before.status, before.updatedAt]);
+    check(
+      "  no decision row written",
+      scalar("SELECT COUNT(*) AS n FROM decisions"),
+      before.decisions,
+    );
+    check(
+      "  no audit row written",
+      scalar("SELECT COUNT(*) AS n FROM audit_events"),
+      before.audit,
+    );
+    check(
+      "  case untouched",
+      [after.status, after.updated_at],
+      [before.status, before.updatedAt],
+    );
 
     // A successful write moves all three tables by exactly one step.
     const committed = await insertDecision(
@@ -239,11 +304,22 @@ async function main(): Promise<void> {
       },
       new Date().toISOString(),
     );
-    check("commit adds exactly one decision", scalar("SELECT COUNT(*) AS n FROM decisions"), before.decisions + 1);
-    check("commit adds exactly one audit event", scalar("SELECT COUNT(*) AS n FROM audit_events"), before.audit + 1);
+    check(
+      "commit adds exactly one decision",
+      scalar("SELECT COUNT(*) AS n FROM decisions"),
+      before.decisions + 1,
+    );
+    check(
+      "commit adds exactly one audit event",
+      scalar("SELECT COUNT(*) AS n FROM audit_events"),
+      before.audit + 1,
+    );
     check(
       "commit moves the case to the action's status",
-      one<{ status: string }>("SELECT status FROM kyc_cases WHERE id = ?", target.id)?.status,
+      one<{ status: string }>(
+        "SELECT status FROM kyc_cases WHERE id = ?",
+        target.id,
+      )?.status,
       "approved",
     );
     check("commit returns the stored decision", committed.caseId, target.id);
@@ -261,6 +337,8 @@ async function main(): Promise<void> {
 }
 
 main().catch((error: unknown) => {
-  console.error(error instanceof Error ? (error.stack ?? error.message) : error);
+  console.error(
+    error instanceof Error ? (error.stack ?? error.message) : error,
+  );
   process.exit(1);
 });

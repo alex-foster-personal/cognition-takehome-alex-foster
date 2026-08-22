@@ -154,26 +154,106 @@ export const TZ_BOUNDARY_ROWS: readonly {
   /** Rendered literal. The instant is `Date.parse(literal)`. */
   literal: string;
 }[] = [
-  { caseId: "case-0448", field: "updatedAt", literal: "2026-03-22T08:00:00.000+05:45" },
-  { caseId: "case-0678", field: "slaDueAt", literal: "2026-05-10T09:00:00.000+14:00" },
-  { caseId: "case-0119", field: "createdAt", literal: "2026-06-23T18:00:00.000-12:00" },
-  { caseId: "case-0289", field: "createdAt", literal: "2026-06-04T08:00:00.000-03:30" },
-  { caseId: "case-0037", field: "createdAt", literal: "2025-11-14T07:30:00.000+05:30" },
-  { caseId: "case-0142", field: "updatedAt", literal: "2026-01-09T16:45:00.000+08:45" },
-  { caseId: "case-0221", field: "slaDueAt", literal: "2026-02-18T11:00:00.000+10:30" },
-  { caseId: "case-0333", field: "createdAt", literal: "2025-09-02T06:15:00.000-09:30" },
-  { caseId: "case-0407", field: "updatedAt", literal: "2026-04-01T13:20:00.000+04:30" },
-  { caseId: "case-0512", field: "slaDueAt", literal: "2026-05-27T10:00:00.000+13:45" },
-  { caseId: "case-0604", field: "createdAt", literal: "2025-12-11T21:10:00.000+12:45" },
-  { caseId: "case-0733", field: "updatedAt", literal: "2026-06-30T09:05:00.000-02:30" },
-  { caseId: "case-0818", field: "slaDueAt", literal: "2026-07-14T15:00:00.000+03:30" },
-  { caseId: "case-0871", field: "createdAt", literal: "2025-10-08T04:40:00.000+06:30" },
-  { caseId: "case-0940", field: "updatedAt", literal: "2026-02-02T19:25:00.000-04:30" },
-  { caseId: "case-1005", field: "slaDueAt", literal: "2026-08-01T08:00:00.000+09:30" },
-  { caseId: "case-1064", field: "createdAt", literal: "2026-01-27T23:55:00.000+11:30" },
-  { caseId: "case-1102", field: "updatedAt", literal: "2026-03-05T05:35:00.000-11:00" },
-  { caseId: "case-1150", field: "slaDueAt", literal: "2026-08-12T12:00:00.000+05:45" },
-  { caseId: "case-1177", field: "createdAt", literal: "2026-04-19T17:50:00.000-12:00" },
+  {
+    caseId: "case-0448",
+    field: "updatedAt",
+    literal: "2026-03-22T08:00:00.000+05:45",
+  },
+  {
+    caseId: "case-0678",
+    field: "slaDueAt",
+    literal: "2026-05-10T09:00:00.000+14:00",
+  },
+  {
+    caseId: "case-0119",
+    field: "createdAt",
+    literal: "2026-06-23T18:00:00.000-12:00",
+  },
+  {
+    caseId: "case-0289",
+    field: "createdAt",
+    literal: "2026-06-04T08:00:00.000-03:30",
+  },
+  {
+    caseId: "case-0037",
+    field: "createdAt",
+    literal: "2025-11-14T07:30:00.000+05:30",
+  },
+  {
+    caseId: "case-0142",
+    field: "updatedAt",
+    literal: "2026-01-09T16:45:00.000+08:45",
+  },
+  {
+    caseId: "case-0221",
+    field: "slaDueAt",
+    literal: "2026-02-18T11:00:00.000+10:30",
+  },
+  {
+    caseId: "case-0333",
+    field: "createdAt",
+    literal: "2025-09-02T06:15:00.000-09:30",
+  },
+  {
+    caseId: "case-0407",
+    field: "updatedAt",
+    literal: "2026-04-01T13:20:00.000+04:30",
+  },
+  {
+    caseId: "case-0512",
+    field: "slaDueAt",
+    literal: "2026-05-27T10:00:00.000+13:45",
+  },
+  {
+    caseId: "case-0604",
+    field: "createdAt",
+    literal: "2025-12-11T21:10:00.000+12:45",
+  },
+  {
+    caseId: "case-0733",
+    field: "updatedAt",
+    literal: "2026-06-30T09:05:00.000-02:30",
+  },
+  {
+    caseId: "case-0818",
+    field: "slaDueAt",
+    literal: "2026-07-14T15:00:00.000+03:30",
+  },
+  {
+    caseId: "case-0871",
+    field: "createdAt",
+    literal: "2025-10-08T04:40:00.000+06:30",
+  },
+  {
+    caseId: "case-0940",
+    field: "updatedAt",
+    literal: "2026-02-02T19:25:00.000-04:30",
+  },
+  {
+    caseId: "case-1005",
+    field: "slaDueAt",
+    literal: "2026-08-01T08:00:00.000+09:30",
+  },
+  {
+    caseId: "case-1064",
+    field: "createdAt",
+    literal: "2026-01-27T23:55:00.000+11:30",
+  },
+  {
+    caseId: "case-1102",
+    field: "updatedAt",
+    literal: "2026-03-05T05:35:00.000-11:00",
+  },
+  {
+    caseId: "case-1150",
+    field: "slaDueAt",
+    literal: "2026-08-12T12:00:00.000+05:45",
+  },
+  {
+    caseId: "case-1177",
+    field: "createdAt",
+    literal: "2026-04-19T17:50:00.000-12:00",
+  },
 ];
 
 /**
@@ -215,13 +295,23 @@ export const SUPERSEDED_CASES: readonly string[] = [
   "case-1199",
 ];
 
+/**
+ * Total cases carrying exactly two decisions, on every run: the 29
+ * SUPERSEDED_CASES above (analyst then supervisor, pinned by id) plus
+ * organic ones the history-padding pass in seed/generate.ts adds to other
+ * eligible single-decision terminal cases (first decision role always
+ * outranked by the final decision's role - see seed/verify.ts). A real
+ * number taken from a live `npm run db:reset` run, like EXPECTED_COUNTS.
+ */
+export const TOTAL_TWO_DECISION_CASES = 194;
+
 /** Expected row counts, asserted by the seed itself (ODDITIES "Row counts"). */
 export const EXPECTED_COUNTS = {
   users: 9,
   applicants: 1161,
   kyc_cases: 1200,
-  decisions: 761,
-  audit_events: 1808,
+  decisions: 926,
+  audit_events: 3968,
 } as const;
 
 /**

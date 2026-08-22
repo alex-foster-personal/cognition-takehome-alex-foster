@@ -26,7 +26,12 @@ import {
   TZ_BOUNDARY_ROWS,
   UNICODE_APPLICANTS,
 } from "@/seed/oddities";
-import type { CaseStatus, DecisionAction, RiskLevel, Role } from "@/contracts/types";
+import type {
+  CaseStatus,
+  DecisionAction,
+  RiskLevel,
+  Role,
+} from "@/contracts/types";
 
 export const SEED = 20260819;
 export const BASE_NOW = "2026-08-19T12:00:00.000Z";
@@ -40,11 +45,52 @@ const HISTORY_START_MS = Date.parse("2025-01-01T09:00:00.000Z");
 /** Decisions taken before this instant predate the mandatory-reason rule. */
 const MANDATORY_REASON_RULE_MS = Date.parse("2025-07-01T00:00:00.000Z");
 
-const TERMINAL_STATUS_TARGETS: readonly { status: CaseStatus; count: number }[] = [
+const TERMINAL_STATUS_TARGETS: readonly {
+  status: CaseStatus;
+  count: number;
+}[] = [
   { status: "approved", count: 380 },
   { status: "rejected", count: 250 },
   { status: "escalated", count: 102 },
 ];
+
+/**
+ * Cases carrying an initial `case_assigned` row (the pre-padding baseline,
+ * unchanged since the padding pass below is strictly additive - see the
+ * comment at its call site).
+ */
+const INITIAL_ASSIGNMENT_COUNT = 1047;
+
+/**
+ * The exact `decisions` row count the ORIGINAL (pre-padding) algorithm
+ * produces: `planStatuses` below allocates terminal cases against this
+ * fixed budget so the four LEGACY_DECISION_CHECKPOINTS - and therefore
+ * `dec-00035` etc - land on the same cases every run. EXPECTED_COUNTS.decisions
+ * is the different (larger) number generateSeedData's self-check asserts at
+ * the very end, once the history-padding pass has added its own rows on top
+ * of this baseline.
+ */
+const BASELINE_DECISION_COUNT = 761;
+
+// --- history-padding rates ---------------------------------------------
+// Case-page timelines used to carry, on average, only the synthetic
+// "created" node plus one audit event. These rates drive a padding pass
+// (below the main per-case loop) that gives most cases a small, plausible
+// event history - an occasional reassignment, and sometimes an earlier
+// decision a supervisor overrode - without touching a single id, count, or
+// RNG draw the main loop and seed/ODDITIES.md already pin.
+/** Chance of a 1st, 2nd, 3rd... reassignment on top of an existing assignment. */
+const REASSIGN_CONTINUE_RATES: readonly number[] = [
+  0.86, 0.68, 0.5, 0.32, 0.16,
+];
+/** Share of eligible single-decision terminal cases that gain an earlier,
+ * superseded decision (analyst/supervisor first, matching the pinned
+ * SUPERSEDED_CASES shape) beyond the 29 seed/ODDITIES.md names by id. */
+const ORGANIC_SUPERSEDE_RATE = 0.82;
+/** Share of still-unassigned cases that get backfilled with a first
+ * assignment (cases with neither an assignment nor a decision always are -
+ * see assertEveryCaseHasHistory). */
+const BACKFILL_ASSIGNMENT_RATE = 0.92;
 
 /** "reject" + "d" is "rejectd"; audit detail is user-visible prose. */
 const ACTION_PAST_TENSE: Record<DecisionAction, string> = {
@@ -124,49 +170,195 @@ export interface SeedData {
 // ---------------------------------------------------------------------------
 
 export const SEED_USERS: readonly UserSeedRow[] = [
-  { id: "analyst-1", name: "R. Adeyemi", role: "analyst", email: "r.adeyemi@meridian.example" },
-  { id: "analyst-2", name: "P. Lindqvist", role: "analyst", email: "p.lindqvist@meridian.example" },
-  { id: "analyst-3", name: "M. Okonkwo", role: "analyst", email: "m.okonkwo@meridian.example" },
-  { id: "analyst-4", name: "J. Halvorsen", role: "analyst", email: "j.halvorsen@meridian.example" },
-  { id: "analyst-5", name: "T. Nakamura", role: "analyst", email: "t.nakamura@meridian.example" },
-  { id: "supervisor-1", name: "K. Duarte", role: "supervisor", email: "k.duarte@meridian.example" },
-  { id: "supervisor-2", name: "H. Bergstrom", role: "supervisor", email: "h.bergstrom@meridian.example" },
-  { id: "admin-1", name: "S. Whitfield", role: "admin", email: "s.whitfield@meridian.example" },
-  { id: "admin-2", name: "L. Aguilar", role: "admin", email: "l.aguilar@meridian.example" },
+  {
+    id: "analyst-1",
+    name: "R. Adeyemi",
+    role: "analyst",
+    email: "r.adeyemi@meridian.example",
+  },
+  {
+    id: "analyst-2",
+    name: "P. Lindqvist",
+    role: "analyst",
+    email: "p.lindqvist@meridian.example",
+  },
+  {
+    id: "analyst-3",
+    name: "M. Okonkwo",
+    role: "analyst",
+    email: "m.okonkwo@meridian.example",
+  },
+  {
+    id: "analyst-4",
+    name: "J. Halvorsen",
+    role: "analyst",
+    email: "j.halvorsen@meridian.example",
+  },
+  {
+    id: "analyst-5",
+    name: "T. Nakamura",
+    role: "analyst",
+    email: "t.nakamura@meridian.example",
+  },
+  {
+    id: "supervisor-1",
+    name: "K. Duarte",
+    role: "supervisor",
+    email: "k.duarte@meridian.example",
+  },
+  {
+    id: "supervisor-2",
+    name: "H. Bergstrom",
+    role: "supervisor",
+    email: "h.bergstrom@meridian.example",
+  },
+  {
+    id: "admin-1",
+    name: "S. Whitfield",
+    role: "admin",
+    email: "s.whitfield@meridian.example",
+  },
+  {
+    id: "admin-2",
+    name: "L. Aguilar",
+    role: "admin",
+    email: "l.aguilar@meridian.example",
+  },
 ];
 
-const ANALYST_IDS = ["analyst-1", "analyst-2", "analyst-3", "analyst-4", "analyst-5"] as const;
+const ANALYST_IDS = [
+  "analyst-1",
+  "analyst-2",
+  "analyst-3",
+  "analyst-4",
+  "analyst-5",
+] as const;
 const SUPERVISOR_IDS = ["supervisor-1", "supervisor-2"] as const;
 const ADMIN_IDS = ["admin-1", "admin-2"] as const;
 const ASSIGNABLE_IDS = [...ANALYST_IDS, ...SUPERVISOR_IDS] as const;
 
 const GIVEN_NAMES: readonly string[] = [
-  "Ingrid", "Tomas", "Elena", "Johan", "Aisha", "Rahul", "Marta", "Pieter", "Sofia", "Andres",
-  "Lucia", "Mateo", "Hanna", "Oskar", "Nadia", "Karim", "Freya", "Bruno", "Clara", "Diego",
-  "Emeka", "Fatima", "Gustav", "Helena", "Ivan", "Julia", "Kwame", "Liam", "Maya", "Niels",
-  "Olga", "Paulo", "Rosa", "Stefan", "Tara", "Ulrich", "Vera", "Wiktor", "Yusuf", "Zara",
+  "Ingrid",
+  "Tomas",
+  "Elena",
+  "Johan",
+  "Aisha",
+  "Rahul",
+  "Marta",
+  "Pieter",
+  "Sofia",
+  "Andres",
+  "Lucia",
+  "Mateo",
+  "Hanna",
+  "Oskar",
+  "Nadia",
+  "Karim",
+  "Freya",
+  "Bruno",
+  "Clara",
+  "Diego",
+  "Emeka",
+  "Fatima",
+  "Gustav",
+  "Helena",
+  "Ivan",
+  "Julia",
+  "Kwame",
+  "Liam",
+  "Maya",
+  "Niels",
+  "Olga",
+  "Paulo",
+  "Rosa",
+  "Stefan",
+  "Tara",
+  "Ulrich",
+  "Vera",
+  "Wiktor",
+  "Yusuf",
+  "Zara",
 ];
 
 const FAMILY_NAMES: readonly string[] = [
-  "Marchetti", "Ruzicka", "Rahman", "Van Dijk", "Ortega", "Lindgren", "Bauer", "Novak", "Silva",
-  "Haddad", "Petrov", "Andersen", "Kowalski", "Moreau", "Castillo", "Fischer", "Larsen", "Costa",
-  "Dubois", "Weber", "Jansen", "Vargas", "Nilsson", "Barros", "Keller", "Molnar", "Ibrahim",
-  "Ferreira", "Sorensen", "Riera", "Lombardi", "Bakker", "Egan", "Farkas", "Grimaldi", "Hollan",
-  "Iversen", "Jelinek", "Kaur", "Lucic",
+  "Marchetti",
+  "Ruzicka",
+  "Rahman",
+  "Van Dijk",
+  "Ortega",
+  "Lindgren",
+  "Bauer",
+  "Novak",
+  "Silva",
+  "Haddad",
+  "Petrov",
+  "Andersen",
+  "Kowalski",
+  "Moreau",
+  "Castillo",
+  "Fischer",
+  "Larsen",
+  "Costa",
+  "Dubois",
+  "Weber",
+  "Jansen",
+  "Vargas",
+  "Nilsson",
+  "Barros",
+  "Keller",
+  "Molnar",
+  "Ibrahim",
+  "Ferreira",
+  "Sorensen",
+  "Riera",
+  "Lombardi",
+  "Bakker",
+  "Egan",
+  "Farkas",
+  "Grimaldi",
+  "Hollan",
+  "Iversen",
+  "Jelinek",
+  "Kaur",
+  "Lucic",
 ];
 
 const NATIONALITIES: readonly string[] = [
-  "GB", "DE", "FR", "ES", "IT", "NL", "SE", "NO", "DK", "PL", "PT", "IE", "US", "CA", "BR",
-  "ZA", "NG", "KE", "AE", "SG",
+  "GB",
+  "DE",
+  "FR",
+  "ES",
+  "IT",
+  "NL",
+  "SE",
+  "NO",
+  "DK",
+  "PL",
+  "PT",
+  "IE",
+  "US",
+  "CA",
+  "BR",
+  "ZA",
+  "NG",
+  "KE",
+  "AE",
+  "SG",
 ];
 
-const ASSIGNMENT_NOTES: readonly string[] = [
+/** Notes for a case's first `case_assigned` row. */
+const INITIAL_ASSIGNMENT_NOTES: readonly string[] = [
   "routine intake review",
   "document set incomplete on first pass",
   "risk tier raised after screening",
+];
+
+/** Notes for a `case_assigned` row that changes an existing assignee. */
+const REASSIGNMENT_NOTES: readonly string[] = [
   "reassigned during analyst leave cover",
   "picked up from the unassigned backlog",
   "second reviewer requested by the first",
+  "handed over ahead of a scheduled rotation",
 ];
 
 const REASON_TEMPLATES: Record<DecisionAction, readonly string[]> = {
@@ -187,7 +379,8 @@ const REASON_TEMPLATES: Record<DecisionAction, readonly string[]> = {
   ],
 };
 
-const ANALYST_FIRST_PASS_REASON = "Initial review inconclusive, referring upward.";
+const ANALYST_FIRST_PASS_REASON =
+  "Initial review inconclusive, referring upward.";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -207,6 +400,22 @@ function applicantId(index: number): string {
 
 function isoZ(ms: number): string {
   return new Date(ms).toISOString();
+}
+
+/**
+ * Bumps a case's `updatedAt` forward when the history-padding pass touches
+ * it later than its current `updatedAt` - mirroring `updateAssignment` and
+ * `insertDecision` in lib/backend-sqlite.ts, which both stamp `updatedAt` on
+ * every write. A `updatedAt` TZ-boundary row (seed/ODDITIES.md row 6) keeps
+ * its pinned literal untouched.
+ */
+function touchUpdatedAt(
+  row: CaseSeedRow,
+  ms: number,
+  tz: (typeof TZ_BOUNDARY_ROWS)[number] | undefined,
+): void {
+  if (tz?.field === "updatedAt") return;
+  if (ms > Date.parse(row.updatedAt)) row.updatedAt = isoZ(ms);
 }
 
 /**
@@ -232,7 +441,9 @@ function allocate(
     );
   }
   const free = prng.shuffle(
-    members.filter((member) => !forcedTrue.has(member) && !forcedFalse.has(member)),
+    members.filter(
+      (member) => !forcedTrue.has(member) && !forcedFalse.has(member),
+    ),
   );
   if (chosen.size + free.length < trueCount) {
     throw new Error(
@@ -298,7 +509,10 @@ function buildApplicants(prng: Prng): ApplicantSeedRow[] {
       id,
       fullName: override?.fullName ?? generatedName,
       nationality: override?.nationality ?? generatedNationality,
-      dateOfBirth: override && override.dateOfBirth !== "" ? override.dateOfBirth : generatedDob,
+      dateOfBirth:
+        override && override.dateOfBirth !== ""
+          ? override.dateOfBirth
+          : generatedDob,
       email: `${id}@applicants.example`,
     });
   }
@@ -322,44 +536,58 @@ interface StatusPlan {
  * segment by segment between those checkpoints, hitting each segment's
  * decision budget exactly.
  */
-function planStatuses(prng: Prng, supersededByCase: ReadonlySet<number>): StatusPlan {
+function planStatuses(
+  prng: Prng,
+  supersededByCase: ReadonlySet<number>,
+): StatusPlan {
   const totalCases = EXPECTED_COUNTS.kyc_cases;
   const staleForced = new Set(
-    STALE_IN_REVIEW_CASES.map((id) => Number.parseInt(id.slice("case-".length), 10)),
+    STALE_IN_REVIEW_CASES.map((id) =>
+      Number.parseInt(id.slice("case-".length), 10),
+    ),
   );
 
   const terminal = new Set<number>();
-  for (const checkpoint of LEGACY_DECISION_CHECKPOINTS) terminal.add(checkpoint.caseNumber);
+  for (const checkpoint of LEGACY_DECISION_CHECKPOINTS)
+    terminal.add(checkpoint.caseNumber);
 
-  const checkpointNumbers = LEGACY_DECISION_CHECKPOINTS.map((c) => c.caseNumber);
+  const checkpointNumbers = LEGACY_DECISION_CHECKPOINTS.map(
+    (c) => c.caseNumber,
+  );
   const boundaries = [
     ...LEGACY_DECISION_CHECKPOINTS.map((checkpoint, index) => {
       const previous = LEGACY_DECISION_CHECKPOINTS[index - 1];
       const start = previous ? previous.caseNumber + 1 : 1;
       const end = checkpoint.caseNumber - 1;
       const decisionsBudget =
-        checkpoint.decisionsBefore - (previous ? previous.decisionsBefore + 1 : 0);
+        checkpoint.decisionsBefore -
+        (previous ? previous.decisionsBefore + 1 : 0);
       return { start, end, decisionsBudget };
     }),
     {
       start: checkpointNumbers[checkpointNumbers.length - 1] + 1,
       end: totalCases,
       decisionsBudget:
-        EXPECTED_COUNTS.decisions -
-        (LEGACY_DECISION_CHECKPOINTS[LEGACY_DECISION_CHECKPOINTS.length - 1].decisionsBefore + 1),
+        BASELINE_DECISION_COUNT -
+        (LEGACY_DECISION_CHECKPOINTS[LEGACY_DECISION_CHECKPOINTS.length - 1]
+          .decisionsBefore +
+          1),
     },
   ];
 
   for (const segment of boundaries) {
     const members: number[] = [];
-    for (let index = segment.start; index <= segment.end; index += 1) members.push(index);
+    for (let index = segment.start; index <= segment.end; index += 1)
+      members.push(index);
     if (members.length === 0) {
       if (segment.decisionsBudget !== 0) {
         throw new Error("[seed] empty segment cannot carry decisions.");
       }
       continue;
     }
-    const doubles = members.filter((member) => supersededByCase.has(member)).length;
+    const doubles = members.filter((member) =>
+      supersededByCase.has(member),
+    ).length;
     const terminalCount = segment.decisionsBudget - doubles;
     const chosen = allocate(
       prng,
@@ -371,10 +599,10 @@ function planStatuses(prng: Prng, supersededByCase: ReadonlySet<number>): Status
     for (const member of chosen) terminal.add(member);
   }
 
-  if (terminal.size !== EXPECTED_COUNTS.decisions - SUPERSEDED_CASES.length) {
+  if (terminal.size !== BASELINE_DECISION_COUNT - SUPERSEDED_CASES.length) {
     throw new Error(
       `[seed] terminal case allocation produced ${terminal.size} cases; expected ${
-        EXPECTED_COUNTS.decisions - SUPERSEDED_CASES.length
+        BASELINE_DECISION_COUNT - SUPERSEDED_CASES.length
       }.`,
     );
   }
@@ -395,14 +623,18 @@ function planStatuses(prng: Prng, supersededByCase: ReadonlySet<number>): Status
   for (const [member, status] of legacyStatus) statusByCase.set(member, status);
 
   for (const target of TERMINAL_STATUS_TARGETS) {
-    const alreadyPinned = [...legacyStatus.values()].filter((s) => s === target.status).length;
+    const alreadyPinned = [...legacyStatus.values()].filter(
+      (s) => s === target.status,
+    ).length;
     const need = target.count - alreadyPinned;
     const chosen = allocate(prng, remaining, need, new Set(), new Set());
     for (const member of chosen) statusByCase.set(member, target.status);
     remaining = remaining.filter((member) => !chosen.has(member));
   }
   if (remaining.length !== 0) {
-    throw new Error(`[seed] ${remaining.length} terminal cases left without a closed status.`);
+    throw new Error(
+      `[seed] ${remaining.length} terminal cases left without a closed status.`,
+    );
   }
 
   // Non-terminal cases split into open and in_review, with the 20 reinforced
@@ -411,7 +643,13 @@ function planStatuses(prng: Prng, supersededByCase: ReadonlySet<number>): Status
   for (let index = 1; index <= totalCases; index += 1) {
     if (!terminal.has(index)) nonTerminal.push(index);
   }
-  const inReview = allocate(prng, nonTerminal, IN_REVIEW_TOTAL, staleForced, new Set());
+  const inReview = allocate(
+    prng,
+    nonTerminal,
+    IN_REVIEW_TOTAL,
+    staleForced,
+    new Set(),
+  );
   for (const member of nonTerminal) {
     statusByCase.set(member, inReview.has(member) ? "in_review" : "open");
   }
@@ -431,7 +669,9 @@ export function generateSeedData(includeAcceptanceAnchors: boolean): SeedData {
     SUPERSEDED_CASES.map((id) => Number.parseInt(id.slice("case-".length), 10)),
   );
   const staleForced = new Set(
-    STALE_IN_REVIEW_CASES.map((id) => Number.parseInt(id.slice("case-".length), 10)),
+    STALE_IN_REVIEW_CASES.map((id) =>
+      Number.parseInt(id.slice("case-".length), 10),
+    ),
   );
   const tzByCase = new Map(TZ_BOUNDARY_ROWS.map((row) => [row.caseId, row]));
 
@@ -439,12 +679,23 @@ export function generateSeedData(includeAcceptanceAnchors: boolean): SeedData {
 
   const totalCases = EXPECTED_COUNTS.kyc_cases;
   const allCaseNumbers: number[] = [];
-  for (let index = 1; index <= totalCases; index += 1) allCaseNumbers.push(index);
+  for (let index = 1; index <= totalCases; index += 1)
+    allCaseNumbers.push(index);
 
-  // Exactly one `case_assigned` audit row per assigned case; the audit total
-  // in ODDITIES is decisions + assigned cases.
-  const assignedCount = EXPECTED_COUNTS.audit_events - EXPECTED_COUNTS.decisions;
-  const assigned = allocate(prng, allCaseNumbers, assignedCount, new Set(), new Set());
+  // Exactly one initial `case_assigned` audit row per assigned case. This
+  // count is a fixed baseline (not derived from EXPECTED_COUNTS.audit_events,
+  // which now also counts the history-padding rows added further down) so
+  // the main per-case loop below - and therefore every pinned oddity that
+  // depends on its RNG stream - stays byte-identical to the pre-padding
+  // generator.
+  const assignedCount = INITIAL_ASSIGNMENT_COUNT;
+  const assigned = allocate(
+    prng,
+    allCaseNumbers,
+    assignedCount,
+    new Set(),
+    new Set(),
+  );
 
   const cases: CaseSeedRow[] = [];
   const decisions: DecisionSeedRow[] = [];
@@ -477,7 +728,8 @@ export function generateSeedData(includeAcceptanceAnchors: boolean): SeedData {
       // Reinforced stale: SLA elapsed 1-45 days before BASE_NOW.
       createdAtMs = BASE_NOW_MS - (prng.int(1, 45) + 3) * DAY_MS;
     } else {
-      createdAtMs = HISTORY_START_MS + prng.int(0, BASE_NOW_MS - HISTORY_START_MS - DAY_MS);
+      createdAtMs =
+        HISTORY_START_MS + prng.int(0, BASE_NOW_MS - HISTORY_START_MS - DAY_MS);
     }
     createdAtMsByCase.set(index, createdAtMs);
 
@@ -488,14 +740,23 @@ export function generateSeedData(includeAcceptanceAnchors: boolean): SeedData {
     if (isTerminal) {
       const finalAction = ACTION_FOR_STATUS[status];
       if (!finalAction) {
-        throw new Error(`[seed] ${id} is terminal but carries status ${status}.`);
+        throw new Error(
+          `[seed] ${id} is terminal but carries status ${status}.`,
+        );
       }
-      const window = Math.max(HOUR_MS, Math.min(25 * DAY_MS, BASE_NOW_MS - createdAtMs - HOUR_MS));
-      const finalMs = createdAtMs + prng.int(Math.floor(HOUR_MS / 1000), Math.floor(window / 1000)) * 1000;
+      const window = Math.max(
+        HOUR_MS,
+        Math.min(25 * DAY_MS, BASE_NOW_MS - createdAtMs - HOUR_MS),
+      );
+      const finalMs =
+        createdAtMs +
+        prng.int(Math.floor(HOUR_MS / 1000), Math.floor(window / 1000)) * 1000;
 
       if (isSuperseded) {
         // ODDITIES row 7: analyst first, supervisor second (the final one).
-        const firstMs = createdAtMs + Math.max(HOUR_MS, Math.floor((finalMs - createdAtMs) / 2));
+        const firstMs =
+          createdAtMs +
+          Math.max(HOUR_MS, Math.floor((finalMs - createdAtMs) / 2));
         caseDecisions.push({
           caseNumber: index,
           action: "escalate",
@@ -514,7 +775,8 @@ export function generateSeedData(includeAcceptanceAnchors: boolean): SeedData {
         });
       } else {
         const roll = prng.next();
-        const role: Role = roll < 0.7 ? "analyst" : roll < 0.92 ? "supervisor" : "admin";
+        const role: Role =
+          roll < 0.7 ? "analyst" : roll < 0.92 ? "supervisor" : "admin";
         const userId =
           role === "analyst"
             ? prng.pick(ANALYST_IDS)
@@ -535,24 +797,32 @@ export function generateSeedData(includeAcceptanceAnchors: boolean): SeedData {
 
     // --- slaDueAt and updatedAt -------------------------------------------
     const slaMs =
-      tz?.field === "slaDueAt" ? Date.parse(tz.literal) : createdAtMs + 3 * DAY_MS;
+      tz?.field === "slaDueAt"
+        ? Date.parse(tz.literal)
+        : createdAtMs + 3 * DAY_MS;
     const lastDecision = caseDecisions[caseDecisions.length - 1];
     const updatedAtMs =
       tz?.field === "updatedAt"
         ? Date.parse(tz.literal)
         : lastDecision
           ? lastDecision.createdAtMs
-          : Math.min(BASE_NOW_MS - HOUR_MS, createdAtMs + prng.int(0, 3) * DAY_MS);
+          : Math.min(
+              BASE_NOW_MS - HOUR_MS,
+              createdAtMs + prng.int(0, 3) * DAY_MS,
+            );
 
-    const applicantIndex = index <= totalCases - MULTI_CASE_APPLICANT.caseCount
-      ? index
-      : EXPECTED_COUNTS.applicants;
+    const applicantIndex =
+      index <= totalCases - MULTI_CASE_APPLICANT.caseCount
+        ? index
+        : EXPECTED_COUNTS.applicants;
 
     cases.push({
       id,
       applicantId: applicantId(applicantIndex),
       status,
-      riskLevel: (["low", "medium", "high"] as const)[prng.int(0, 2)] as RiskLevel,
+      riskLevel: (["low", "medium", "high"] as const)[
+        prng.int(0, 2)
+      ] as RiskLevel,
       assignedTo: assigned.has(index) ? prng.pick(ASSIGNABLE_IDS) : null,
       documentCount: prng.int(1, 9),
       createdAt: tz?.field === "createdAt" ? tz.literal : isoZ(createdAtMs),
@@ -566,7 +836,9 @@ export function generateSeedData(includeAcceptanceAnchors: boolean): SeedData {
   // pushes the surplus rows' SLA into the future so the number ODDITIES
   // quotes is reproducible rather than incidental.
   const inReviewCases = cases.filter((row) => row.status === "in_review");
-  const staleNow = inReviewCases.filter((row) => Date.parse(row.slaDueAt) < BASE_NOW_MS);
+  const staleNow = inReviewCases.filter(
+    (row) => Date.parse(row.slaDueAt) < BASE_NOW_MS,
+  );
   const surplus = staleNow.length - STALE_IN_REVIEW_TOTAL;
   if (surplus < 0) {
     throw new Error(
@@ -595,14 +867,15 @@ export function generateSeedData(includeAcceptanceAnchors: boolean): SeedData {
 
     if (row.assignedTo) {
       auditNumber += 1;
-      const createdAtMs = createdAtMsByCase.get(index)! + prng.int(1, 12) * HOUR_MS;
+      const createdAtMs =
+        createdAtMsByCase.get(index)! + prng.int(1, 12) * HOUR_MS;
       auditEvents.push({
         id: `aud-${pad(auditNumber, 5)}`,
         caseId: row.id,
         actorUserId: prng.pick(SUPERVISOR_IDS),
         actorRole: "supervisor",
         eventType: "case_assigned",
-        detail: `assigned to ${row.assignedTo}: ${prng.pick(ASSIGNMENT_NOTES)}`,
+        detail: `assigned to ${row.assignedTo}: ${prng.pick(INITIAL_ASSIGNMENT_NOTES)}`,
         createdAt: isoZ(createdAtMs),
       });
     }
@@ -644,7 +917,9 @@ export function generateSeedData(includeAcceptanceAnchors: boolean): SeedData {
   }
 
   // --- 30 legacy decisions with an empty reason ----------------------------
-  const decisionIndexById = new Map(decisions.map((row, position) => [row.id, position]));
+  const decisionIndexById = new Map(
+    decisions.map((row, position) => [row.id, position]),
+  );
   const legacyIndexes = new Set<number>();
   for (const named of LEGACY_NAMED_CASES) {
     const position = decisionIndexById.get(named.decisionId);
@@ -677,12 +952,172 @@ export function generateSeedData(includeAcceptanceAnchors: boolean): SeedData {
     const decision = decisions[position];
     decision.reason = "";
     decision.isLegacyMissingReason = true;
-    const auditPosition = auditIndexByDecision.get(`${decision.caseId}|${decision.createdAt}`);
+    const auditPosition = auditIndexByDecision.get(
+      `${decision.caseId}|${decision.createdAt}`,
+    );
     if (auditPosition === undefined) {
-      throw new Error(`[seed] no audit row found for legacy decision ${decision.id}.`);
+      throw new Error(
+        `[seed] no audit row found for legacy decision ${decision.id}.`,
+      );
     }
     auditEvents[auditPosition].detail =
       `${ACTION_PAST_TENSE[decision.action]} (legacy record, decided before the mandatory-reason rule)`;
+  }
+
+  // --- history padding: reassignments, organic supersedes, backfill --------
+  // Everything above this point is the original generator, untouched: every
+  // pinned id (checkpoints, the 29 named SUPERSEDED_CASES, the 30 legacy
+  // empty-reason rows, the RNG stream that produces them) is already fixed
+  // by construction. This pass only APPENDS new decision/audit rows with
+  // ids that continue the existing sequences, and otherwise only flips
+  // `assignedTo` / bumps `updatedAt` on rows already built above - so
+  // nothing pinned above can be disturbed by what happens here.
+  for (const index of allCaseNumbers) {
+    const row = cases[index - 1];
+    if (!row.assignedTo) continue;
+    const tz = tzByCase.get(row.id);
+    const caseDecisions = pendingByCase.get(index)!;
+    const finalDecision = caseDecisions[caseDecisions.length - 1];
+    const ceilingMs = finalDecision
+      ? finalDecision.createdAtMs
+      : BASE_NOW_MS - HOUR_MS;
+    const initialAssignment = auditEvents.find(
+      (event) => event.caseId === row.id && event.eventType === "case_assigned",
+    );
+    if (!initialAssignment) continue;
+
+    let lastMs = Date.parse(initialAssignment.createdAt);
+    let lastAssignee = row.assignedTo;
+    for (const continueRate of REASSIGN_CONTINUE_RATES) {
+      if (lastMs >= ceilingMs - HOUR_MS) break;
+      if (prng.next() >= continueRate) break;
+
+      const pool = ASSIGNABLE_IDS.filter(
+        (candidate) => candidate !== lastAssignee,
+      );
+      const nextAssignee = prng.pick(pool);
+      const windowHours = Math.max(
+        1,
+        Math.floor((ceilingMs - lastMs) / HOUR_MS),
+      );
+      const nextMs = Math.min(
+        ceilingMs,
+        lastMs + prng.int(1, windowHours) * HOUR_MS,
+      );
+
+      auditNumber += 1;
+      auditEvents.push({
+        id: `aud-${pad(auditNumber, 5)}`,
+        caseId: row.id,
+        actorUserId: prng.pick(SUPERVISOR_IDS),
+        actorRole: "supervisor",
+        eventType: "case_assigned",
+        detail: `assigned to ${nextAssignee}: ${prng.pick(REASSIGNMENT_NOTES)}`,
+        createdAt: isoZ(nextMs),
+      });
+      row.assignedTo = nextAssignee;
+      touchUpdatedAt(row, nextMs, tz);
+      lastAssignee = nextAssignee;
+      lastMs = nextMs;
+    }
+  }
+
+  // Extra "analyst decided, supervisor/admin overrode" pairs, beyond the 29
+  // seed/ODDITIES.md names by id. Restricted to cases whose only decision
+  // outranks "analyst" (so a lower-ranked first decision is a valid prior
+  // step) and that are not one of the 30 legacy empty-reason rows.
+  const decisionsByCaseId = new Map<string, DecisionSeedRow[]>();
+  for (const decision of decisions) {
+    const list = decisionsByCaseId.get(decision.caseId) ?? [];
+    list.push(decision);
+    decisionsByCaseId.set(decision.caseId, list);
+  }
+  for (const index of allCaseNumbers) {
+    if (!terminal.has(index)) continue;
+    const row = cases[index - 1];
+    const existing = decisionsByCaseId.get(row.id) ?? [];
+    if (existing.length !== 1) continue;
+    const only = existing[0];
+    if (only.isLegacyMissingReason) continue;
+    if (only.decidedByRole !== "supervisor" && only.decidedByRole !== "admin")
+      continue;
+    if (prng.next() >= ORGANIC_SUPERSEDE_RATE) continue;
+
+    const createdAtMs = createdAtMsByCase.get(index)!;
+    const finalMs = Date.parse(only.createdAt);
+    // Guarantees firstMs strictly precedes finalMs (see the comment on
+    // assertSupersedeOrdering below for why a tie would be unsafe here).
+    if (finalMs - createdAtMs <= HOUR_MS) continue;
+    const firstMs =
+      createdAtMs + Math.max(HOUR_MS, Math.floor((finalMs - createdAtMs) / 2));
+    const firstRole: Role =
+      only.decidedByRole === "admin"
+        ? prng.pick(["analyst", "supervisor"] as const)
+        : "analyst";
+    const firstUserId =
+      firstRole === "analyst"
+        ? prng.pick(ANALYST_IDS)
+        : prng.pick(SUPERVISOR_IDS);
+
+    decisionNumber += 1;
+    decisions.push({
+      id: `dec-${pad(decisionNumber, 5)}`,
+      caseId: row.id,
+      action: "escalate",
+      reason: ANALYST_FIRST_PASS_REASON,
+      decidedByUserId: firstUserId,
+      decidedByRole: firstRole,
+      createdAt: isoZ(firstMs),
+      isLegacyMissingReason: false,
+    });
+    auditNumber += 1;
+    auditEvents.push({
+      id: `aud-${pad(auditNumber, 5)}`,
+      caseId: row.id,
+      actorUserId: firstUserId,
+      actorRole: firstRole,
+      eventType: "decision_made",
+      detail: `${ACTION_PAST_TENSE.escalate} with reason: ${ANALYST_FIRST_PASS_REASON}`,
+      createdAt: isoZ(firstMs),
+    });
+  }
+
+  // First-time assignment backfill. A case with neither an assignment nor a
+  // decision is forced (guarantees assertEveryCaseHasHistory below); the
+  // rest are backfilled at BACKFILL_ASSIGNMENT_RATE.
+  for (const index of allCaseNumbers) {
+    const row = cases[index - 1];
+    if (row.assignedTo) continue;
+    const tz = tzByCase.get(row.id);
+    const caseDecisions = pendingByCase.get(index)!;
+    const hasDecision = caseDecisions.length > 0;
+    const forceAssign = !hasDecision;
+    if (!forceAssign && prng.next() >= BACKFILL_ASSIGNMENT_RATE) continue;
+
+    const createdAtMs = createdAtMsByCase.get(index)!;
+    const ceilingMs = hasDecision
+      ? caseDecisions[caseDecisions.length - 1].createdAtMs
+      : BASE_NOW_MS - HOUR_MS;
+    if (createdAtMs >= ceilingMs - HOUR_MS) continue;
+    const windowHours = Math.max(
+      1,
+      Math.floor((ceilingMs - createdAtMs) / HOUR_MS),
+    );
+    const assignMs = createdAtMs + prng.int(1, windowHours) * HOUR_MS;
+    const assignee = prng.pick(ASSIGNABLE_IDS);
+
+    auditNumber += 1;
+    auditEvents.push({
+      id: `aud-${pad(auditNumber, 5)}`,
+      caseId: row.id,
+      actorUserId: prng.pick(SUPERVISOR_IDS),
+      actorRole: "supervisor",
+      eventType: "case_assigned",
+      detail: `assigned to ${assignee}: ${prng.pick(INITIAL_ASSIGNMENT_NOTES)}`,
+      createdAt: isoZ(assignMs),
+    });
+    row.assignedTo = assignee;
+    touchUpdatedAt(row, assignMs, tz);
   }
 
   const data: SeedData = {
@@ -695,6 +1130,7 @@ export function generateSeedData(includeAcceptanceAnchors: boolean): SeedData {
 
   if (includeAcceptanceAnchors) applyAcceptanceAnchors(data);
   assertCounts(data);
+  assertEveryCaseHasHistory(data);
   return data;
 }
 
@@ -723,7 +1159,10 @@ function applyAcceptanceAnchors(data: SeedData): void {
   }
   const caseCountByApplicant = new Map<string, number>();
   for (const row of data.cases) {
-    caseCountByApplicant.set(row.applicantId, (caseCountByApplicant.get(row.applicantId) ?? 0) + 1);
+    caseCountByApplicant.set(
+      row.applicantId,
+      (caseCountByApplicant.get(row.applicantId) ?? 0) + 1,
+    );
   }
 
   // Never repurpose a case seed/ODDITIES.md quotes by id.
@@ -739,31 +1178,47 @@ function applyAcceptanceAnchors(data: SeedData): void {
   }
 
   const used = new Set<string>();
-  function claim(anchorId: string, predicate: (row: CaseSeedRow) => boolean): CaseSeedRow {
+  function claim(
+    anchorId: string,
+    predicate: (row: CaseSeedRow) => boolean,
+  ): CaseSeedRow {
     const found = data.cases.find(
       (row) => !reserved.has(row.id) && !used.has(row.id) && predicate(row),
     );
-    if (!found) throw new Error(`[seed] no generated case can be repurposed as ${anchorId}.`);
+    if (!found)
+      throw new Error(
+        `[seed] no generated case can be repurposed as ${anchorId}.`,
+      );
     used.add(found.id);
     return found;
   }
 
   const hasAssignmentAudit = (row: CaseSeedRow): boolean =>
-    (auditByCase.get(row.id) ?? []).some((event) => event.eventType === "case_assigned");
+    (auditByCase.get(row.id) ?? []).some(
+      (event) => event.eventType === "case_assigned",
+    );
 
   const anchors: { anchorId: string; row: CaseSeedRow }[] = [
     {
       anchorId: "case-supervisor-decided",
       row: claim("case-supervisor-decided", (row) => {
         const list = decisionsByCase.get(row.id) ?? [];
-        return list.length === 2 && list[1].decidedByRole === "supervisor" && hasAssignmentAudit(row);
+        return (
+          list.length === 2 &&
+          list[1].decidedByRole === "supervisor" &&
+          hasAssignmentAudit(row)
+        );
       }),
     },
     {
       anchorId: "case-analyst-decided",
       row: claim("case-analyst-decided", (row) => {
         const list = decisionsByCase.get(row.id) ?? [];
-        return list.length === 1 && list[0].decidedByRole === "analyst" && hasAssignmentAudit(row);
+        return (
+          list.length === 1 &&
+          list[0].decidedByRole === "analyst" &&
+          hasAssignmentAudit(row)
+        );
       }),
     },
     {
@@ -781,7 +1236,9 @@ function applyAcceptanceAnchors(data: SeedData): void {
       anchorId: "case-fresh-open",
       row: claim(
         "case-fresh-open",
-        (row) => row.status === "open" && (decisionsByCase.get(row.id) ?? []).length === 0,
+        (row) =>
+          row.status === "open" &&
+          (decisionsByCase.get(row.id) ?? []).length === 0,
       ),
     },
     {
@@ -802,28 +1259,39 @@ function applyAcceptanceAnchors(data: SeedData): void {
   for (const { anchorId, row } of anchors) {
     const previousId = row.id;
     row.id = anchorId;
-    for (const decision of decisionsByCase.get(previousId) ?? []) decision.caseId = anchorId;
-    for (const event of auditByCase.get(previousId) ?? []) event.caseId = anchorId;
+    for (const decision of decisionsByCase.get(previousId) ?? [])
+      decision.caseId = anchorId;
+    for (const event of auditByCase.get(previousId) ?? [])
+      event.caseId = anchorId;
   }
 
   // Frozen audit sentinels (contracts/ui.contract.md §6).
   for (const [anchorId, sentinel] of Object.entries(AUDIT_SENTINELS)) {
     const event = data.auditEvents.find(
-      (candidate) => candidate.caseId === anchorId && candidate.eventType === "case_assigned",
+      (candidate) =>
+        candidate.caseId === anchorId &&
+        candidate.eventType === "case_assigned",
     );
-    if (!event) throw new Error(`[seed] ${anchorId} has no case_assigned row to carry a sentinel.`);
+    if (!event)
+      throw new Error(
+        `[seed] ${anchorId} has no case_assigned row to carry a sentinel.`,
+      );
     event.detail = `${event.detail.split(":")[0]}: ${sentinel}`;
   }
 
   // The only applicant matching the oracle's `query: "Testperson"`.
   const queryTarget = data.cases.find((row) => row.id === "case-query-target")!;
-  const applicant = data.applicants.find((row) => row.id === queryTarget.applicantId)!;
+  const applicant = data.applicants.find(
+    (row) => row.id === queryTarget.applicantId,
+  )!;
   applicant.fullName = ANCHOR_QUERY_APPLICANT_NAME;
   const collisions = data.applicants.filter((row) =>
     row.fullName.toLowerCase().includes("testperson"),
   );
   if (collisions.length !== 1) {
-    throw new Error(`[seed] "Testperson" matches ${collisions.length} applicants; expected 1.`);
+    throw new Error(
+      `[seed] "Testperson" matches ${collisions.length} applicants; expected 1.`,
+    );
   }
 }
 
@@ -846,5 +1314,21 @@ function assertCounts(data: SeedData): void {
         `[seed] ${table}: generated ${count} rows, seed/ODDITIES.md promises ${expected}.`,
       );
     }
+  }
+}
+
+/**
+ * Every case-page timeline must show at least one real audit event on top of
+ * the UI's synthetic "created" node. The history-padding pass above is built
+ * to guarantee this (every case gets a decision, an assignment, or both);
+ * this is the fail-fast check that the guarantee actually held.
+ */
+function assertEveryCaseHasHistory(data: SeedData): void {
+  const covered = new Set(data.auditEvents.map((event) => event.caseId));
+  const missing = data.cases.filter((row) => !covered.has(row.id));
+  if (missing.length > 0) {
+    throw new Error(
+      `[seed] ${missing.length} case(s) have zero audit events, e.g. ${missing[0].id}.`,
+    );
   }
 }
