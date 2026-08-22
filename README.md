@@ -1,5 +1,9 @@
 # Meridian KYC review queue
 
+> **Quick demo:** `npm ci && npm run db:reset && npm run dev` then open http://localhost:3000.
+>
+> **Reviewer's map:** this README is the 5-minute read. [docs/DECISIONS.md](docs/DECISIONS.md) is the Key Decisions one-pager (what was chosen, what was cut, what each choice gave up). `contracts/` is the frozen specification the build was verified against, and `tests/acceptance/` is the oracle that did the verifying - `npm run test:acceptance` re-runs it in about 15 seconds. The same documents are served inside the app at `/docs`.
+
 An internal-tools demo: the case queue a compliance analyst at a fictional universal bank ("Meridian Financial Group") would sit in all day. It is a Next.js 16 App Router application over a local SQLite database, styled after J.P. Morgan's open-source Salt design system, and it integrates with none of the ten upstream systems it pretends to sit inside. Section [What is real and what is stubbed](#what-is-real-and-what-is-stubbed) is the honest list, and it is the point of the build rather than a footnote to it.
 
 Meridian is fictional. Every upstream system named here is fictional. Each one is modelled on a publicly documented pattern at a large bank, with the analogue and its citation given in `contracts/external-systems.contract.md`.
