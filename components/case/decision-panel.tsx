@@ -96,7 +96,10 @@ export function DecisionPanel({
           >
             {overriding ? "Override unlocked" : "Override decision"}
           </button>
-          <p className="mt-[var(--space-100)] text-content-secondary">
+          <p
+            className="mt-[var(--space-100)] text-content-secondary"
+            data-demo-note={mayOverride ? "" : undefined}
+          >
             {actorRole === null
               ? blockedReason
               : mayOverride

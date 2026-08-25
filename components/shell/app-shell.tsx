@@ -3,7 +3,13 @@ import type { ReactNode } from "react";
 import type { Role } from "@/contracts/types";
 import { listUsers, type User } from "@/lib/data";
 import { listExternalSystems, type ExternalSystem } from "./external-systems";
-import { DEFAULT_DEMO_ROLE, DEMO_ROLE_COOKIE, isRole } from "./permissions";
+import {
+  DEFAULT_DEMO_ROLE,
+  DEMO_EXPLAINERS_COOKIE,
+  DEMO_ROLE_COOKIE,
+  isRole,
+} from "./permissions";
+import { ExplainerProvider } from "./explainer-provider";
 import { DemoRoleProvider } from "./role-provider";
 import { ShellUiProvider } from "./shell-ui-provider";
 import { Sidebar } from "./sidebar";
@@ -43,12 +49,17 @@ export async function readDemoRole(): Promise<Role> {
 
 export async function AppShell({ children }: { children: ReactNode }) {
   const role = await readDemoRole();
+  // Explainers default ON: the demo-viewer notes are the honest state of the
+  // build, and hiding them must be an explicit act, never a default.
+  const explainersOn =
+    (await cookies()).get(DEMO_EXPLAINERS_COOKIE)?.value !== "off";
   const [users, systems] = await Promise.all([listUsers(), readSystems()]);
   const user =
     users.find((candidate) => candidate.role === role) ?? FALLBACK_USERS[role];
 
   return (
     <DemoRoleProvider role={role}>
+      <ExplainerProvider initialOn={explainersOn}>
       <ShellUiProvider systems={systems}>
         <a
           href="#main-content"
@@ -75,6 +86,7 @@ export async function AppShell({ children }: { children: ReactNode }) {
           />
         </div>
       </ShellUiProvider>
+      </ExplainerProvider>
     </DemoRoleProvider>
   );
 }

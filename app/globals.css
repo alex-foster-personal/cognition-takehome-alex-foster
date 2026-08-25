@@ -291,3 +291,11 @@
     border-radius: 9999px;
   }
 }
+
+/* Demo-explainer notes. Elements tagged data-demo-note are commentary for the
+   demo REVIEWER, not product UI; the Explainers toggle in the top bar (and
+   the demo-explainers cookie behind it) hides them to preview the app as a
+   finished build would ship it. See components/shell/explainer-provider.tsx. */
+[data-explainers="off"] [data-demo-note] {
+  display: none;
+}

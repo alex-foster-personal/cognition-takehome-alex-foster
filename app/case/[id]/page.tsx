@@ -258,8 +258,10 @@ export default async function CasePage({
               <span className="font-mono text-[24px] leading-none text-content-primary">
                 {formatCount(kycCase.documentCount)}
               </span>{" "}
-              document{kycCase.documentCount === 1 ? "" : "s"} on file. Metadata
-              only: file contents are not held in this system.
+              document{kycCase.documentCount === 1 ? "" : "s"} on file.{" "}
+              <span data-demo-note="">
+                Metadata only: file contents are not held in this system.
+              </span>
             </p>
           </Section>
 

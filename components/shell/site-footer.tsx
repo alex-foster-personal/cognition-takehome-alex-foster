@@ -45,8 +45,10 @@ export function SiteFooter({ notPlumbedCount }: { notPlumbedCount: number }) {
           <span title="git commit / commit date of the running build">
             build {BUILD_STAMP}
           </span>
-          <span aria-hidden="true">&middot;</span>
-          <span>1,200-case deterministic seed, SQLite</span>
+          <span className="contents" data-demo-note="">
+            <span aria-hidden="true">&middot;</span>
+            <span>1,200-case deterministic seed, SQLite</span>
+          </span>
           <span aria-hidden="true">&middot;</span>
           <FooterLink href="/integration">
             {notPlumbedCount > 0

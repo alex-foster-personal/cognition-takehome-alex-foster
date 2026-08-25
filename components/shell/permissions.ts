@@ -6,6 +6,12 @@ import type { Role } from "@/contracts/types";
 
 export const DEMO_ROLE_COOKIE = "demo-role";
 
+// Demo-explainer visibility (components/shell/explainer-provider.tsx). Lives
+// here, in a shared non-client module, because a constant exported from a
+// "use client" file arrives in server components as a client-reference proxy,
+// not a string - the cookie lookup would silently miss.
+export const DEMO_EXPLAINERS_COOKIE = "demo-explainers";
+
 export const ROLES: readonly Role[] = ["analyst", "supervisor", "admin"];
 
 /**

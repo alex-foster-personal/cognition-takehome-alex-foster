@@ -109,7 +109,7 @@ export function NotPlumbed({
   children: ReactNode;
 }) {
   return (
-    <p className="text-content-secondary">
+    <p className="text-content-secondary" data-demo-note="">
       <span className="notation mr-[var(--space-100)] text-content-primary">
         {system} — not plumbed
       </span>
