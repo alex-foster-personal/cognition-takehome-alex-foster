@@ -187,6 +187,41 @@ export const REFUND_REASON_DISPLAY: Record<
   },
 };
 
+/** How each audit event type reads on a timeline. */
+export const REFUND_EVENT_LABELS: Record<RefundEventType, string> = {
+  refund_requested: "Refund requested",
+  refund_auto_approved: "Auto-approved",
+  refund_approved: "Approved by checker",
+  refund_rejected: "Rejected by checker",
+};
+
+const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+const MONTH_NAMES = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+] as const;
+
+/**
+ * `Tue 25 Aug 2026`, fixed UTC. The house date style carries the day-of-week
+ * as a checksum; lib/display.ts's formatDate predates that rule and is frozen,
+ * so the reskin formats its dates here. Returns the raw input when unparseable.
+ */
+export function formatDayDate(iso: string | Date): string {
+  const parsed = iso instanceof Date ? iso : new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return String(iso);
+  return `${DAY_NAMES[parsed.getUTCDay()]} ${parsed.getUTCDate()} ${MONTH_NAMES[parsed.getUTCMonth()]} ${parsed.getUTCFullYear()}`;
+}
+
 /**
  * The approval SLA window, in minutes. Presentation-only: it drives the SLA
  * badges and the "Breaching SLA" queue count, never an enforcement branch.
