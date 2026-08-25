@@ -108,8 +108,65 @@ export const auditEvents = sqliteTable(
   ],
 );
 
+
+// ---------------------------------------------------------------------------
+// Durable sync journal (lib/sync/engine.ts).
+//
+// The estate-of-record for KYC cases is the external estate API
+// (mocks/estate-api/ in this demo); this app is a downstream sync consumer.
+// These three tables are the write-ahead journal that makes that sync a
+// durable execution: every saga step records itself here before and after it
+// runs, so a process killed mid-run resumes (or compensates) from the journal
+// on restart instead of losing or double-applying work. tests/sync/ proves
+// both paths by actually killing the process.
+// ---------------------------------------------------------------------------
+
+export const syncRuns = sqliteTable("sync_runs", {
+  id: text("id").primaryKey(),
+  sagaName: text("saga_name").notNull(),
+  status: text("status", {
+    enum: ["running", "succeeded", "compensated", "failed"],
+  }).notNull(),
+  startedAt: text("started_at").notNull(),
+  finishedAt: text("finished_at"),
+  error: text("error"),
+});
+
+export const syncSteps = sqliteTable(
+  "sync_steps",
+  {
+    id: text("id").primaryKey(),
+    runId: text("run_id")
+      .notNull()
+      .references(() => syncRuns.id),
+    stepIndex: integer("step_index").notNull(),
+    stepName: text("step_name").notNull(),
+    status: text("status", {
+      enum: ["started", "done", "failed", "compensated"],
+    }).notNull(),
+    attempts: integer("attempts").notNull().default(1),
+    // JSON snapshot of the saga context AFTER this step completed. Resume
+    // rebuilds its context from the last done step's checkpoint, so every
+    // saga context must stay JSON-serialisable.
+    checkpointJson: text("checkpoint_json"),
+    error: text("error"),
+    startedAt: text("started_at").notNull(),
+    finishedAt: text("finished_at"),
+  },
+  (table) => [index("sync_steps_run_id_idx").on(table.runId)],
+);
+
+// Single-row-per-key durable state the sagas advance (e.g. the estate API
+// sync cursor). Kept out of the run journal because it outlives any one run.
+export const syncState = sqliteTable("sync_state", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+});
+
 export type UserRow = typeof users.$inferSelect;
 export type ApplicantRow = typeof applicants.$inferSelect;
 export type KycCaseRow = typeof kycCases.$inferSelect;
 export type DecisionRow = typeof decisions.$inferSelect;
 export type AuditEventRow = typeof auditEvents.$inferSelect;
+export type SyncRunRow = typeof syncRuns.$inferSelect;
+export type SyncStepRow = typeof syncSteps.$inferSelect;
