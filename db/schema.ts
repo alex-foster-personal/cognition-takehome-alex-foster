@@ -38,7 +38,9 @@ export const kycCases = sqliteTable(
     status: text("status", {
       enum: ["open", "in_review", "approved", "rejected", "escalated"],
     }).notNull(),
-    riskLevel: text("risk_level", { enum: ["low", "medium", "high"] }).notNull(),
+    riskLevel: text("risk_level", {
+      enum: ["low", "medium", "high"],
+    }).notNull(),
     assignedTo: text("assigned_to"),
     documentCount: integer("document_count").notNull().default(0),
     createdAt: text("created_at").notNull(),
@@ -60,7 +62,9 @@ export const decisions = sqliteTable(
     caseId: text("case_id")
       .notNull()
       .references(() => kycCases.id),
-    action: text("action", { enum: ["approve", "reject", "escalate"] }).notNull(),
+    action: text("action", {
+      enum: ["approve", "reject", "escalate"],
+    }).notNull(),
     reason: text("reason").notNull(),
     decidedByUserId: text("decided_by_user_id").notNull(),
     decidedByRole: text("decided_by_role", {
@@ -71,7 +75,9 @@ export const decisions = sqliteTable(
     // seed/ODDITIES.md. Deliberately absent from contracts/types.ts: it is a
     // property of the seeded history, not of the domain type, and acceptance
     // tests use it to exclude legacy rows instead of tripping over them.
-    isLegacyMissingReason: integer("is_legacy_missing_reason", { mode: "boolean" })
+    isLegacyMissingReason: integer("is_legacy_missing_reason", {
+      mode: "boolean",
+    })
       .notNull()
       .default(false),
   },
@@ -89,7 +95,9 @@ export const auditEvents = sqliteTable(
       .notNull()
       .references(() => kycCases.id),
     actorUserId: text("actor_user_id").notNull(),
-    actorRole: text("actor_role", { enum: ["analyst", "supervisor", "admin"] }).notNull(),
+    actorRole: text("actor_role", {
+      enum: ["analyst", "supervisor", "admin"],
+    }).notNull(),
     // `case_viewed` and `role_switched` are reserved and never written by this
     // codebase (contracts/CONTRACT.md "Reserved and unwritten"). They stay in
     // the enum because deleting them would edit a frozen contract.
@@ -107,7 +115,6 @@ export const auditEvents = sqliteTable(
     index("audit_events_created_at_idx").on(table.createdAt),
   ],
 );
-
 
 // ---------------------------------------------------------------------------
 // Durable sync journal (lib/sync/engine.ts).
@@ -163,6 +170,102 @@ export const syncState = sqliteTable("sync_state", {
   value: text("value").notNull(),
 });
 
+// ---------------------------------------------------------------------------
+// Refunds (app/refunds - the second application built on this scaffold).
+//
+// Strictly additive: nothing above this line changed to make room for it, and
+// that is the point being demonstrated. The refund tables reuse the same
+// conventions as the KYC tables - text ids, ISO 8601 timestamps as TEXT, enums
+// declared on the column - so one mental model covers both apps.
+//
+// Money is stored in MINOR UNITS as an integer. A float column would make the
+// over-refund guard in lib/refunds.ts (`sum(refunds) + new <= payment`) an
+// approximate comparison, and an approximate comparison is not a control.
+// ---------------------------------------------------------------------------
+
+export const payments = sqliteTable("payments", {
+  id: text("id").primaryKey(),
+  customerName: text("customer_name").notNull(),
+  amountMinor: integer("amount_minor").notNull(),
+  currency: text("currency").notNull(),
+  method: text("method").notNull(),
+  settledAt: text("settled_at").notNull(),
+});
+
+export const refunds = sqliteTable(
+  "refunds",
+  {
+    id: text("id").primaryKey(),
+    paymentId: text("payment_id")
+      .notNull()
+      .references(() => payments.id),
+    amountMinor: integer("amount_minor").notNull(),
+    reasonCode: text("reason_code", {
+      enum: [
+        "DUPLICATE_CHARGE",
+        "GOODS_NOT_RECEIVED",
+        "GOODS_RETURNED",
+        "CUSTOMER_REQUEST",
+        "SERVICE_FAILURE",
+      ],
+    }).notNull(),
+    // Not nullable, and not defaulted: a refund with no written reason is the
+    // row a reconciliation asks about six months later.
+    note: text("note").notNull(),
+    state: text("state", {
+      enum: ["awaiting_checker", "approved", "rejected"],
+    }).notNull(),
+    makerUserId: text("maker_user_id").notNull(),
+    makerRole: text("maker_role", {
+      enum: ["analyst", "supervisor", "admin"],
+    }).notNull(),
+    // Null on a refund still awaiting a checker, and null on one auto-approved
+    // under the threshold. Those two are distinguished by `state`, and the
+    // audit row says which of them happened.
+    checkerUserId: text("checker_user_id"),
+    checkerRole: text("checker_role", {
+      enum: ["analyst", "supervisor", "admin"],
+    }),
+    createdAt: text("created_at").notNull(),
+    decidedAt: text("decided_at"),
+  },
+  (table) => [
+    index("refunds_payment_id_idx").on(table.paymentId),
+    index("refunds_state_idx").on(table.state),
+    index("refunds_created_at_idx").on(table.createdAt),
+  ],
+);
+
+export const refundAuditEvents = sqliteTable(
+  "refund_audit_events",
+  {
+    id: text("id").primaryKey(),
+    refundId: text("refund_id")
+      .notNull()
+      .references(() => refunds.id),
+    actorUserId: text("actor_user_id").notNull(),
+    actorRole: text("actor_role", {
+      enum: ["analyst", "supervisor", "admin"],
+    }).notNull(),
+    eventType: text("event_type", {
+      enum: [
+        "refund_requested",
+        "refund_auto_approved",
+        "refund_approved",
+        "refund_rejected",
+      ],
+    }).notNull(),
+    detail: text("detail").notNull(),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ','now'))`),
+  },
+  (table) => [
+    index("refund_audit_events_refund_id_idx").on(table.refundId),
+    index("refund_audit_events_created_at_idx").on(table.createdAt),
+  ],
+);
+
 export type UserRow = typeof users.$inferSelect;
 export type ApplicantRow = typeof applicants.$inferSelect;
 export type KycCaseRow = typeof kycCases.$inferSelect;
@@ -170,3 +273,6 @@ export type DecisionRow = typeof decisions.$inferSelect;
 export type AuditEventRow = typeof auditEvents.$inferSelect;
 export type SyncRunRow = typeof syncRuns.$inferSelect;
 export type SyncStepRow = typeof syncSteps.$inferSelect;
+export type PaymentRow = typeof payments.$inferSelect;
+export type RefundRow = typeof refunds.$inferSelect;
+export type RefundAuditEventRow = typeof refundAuditEvents.$inferSelect;

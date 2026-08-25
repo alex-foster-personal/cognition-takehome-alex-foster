@@ -25,7 +25,7 @@ const CHIP_CLASSES: Record<NavEntry["status"], string> = {
 const CHIP_TITLE: Record<NavEntry["status"], string> = {
   live: "Live: built and running on the agent platform - this application.",
   "power-apps":
-    "Runs on the Power Apps tenant today. A migration candidate, but not first: it touches money movement.",
+    "Runs on the Power Apps tenant today. A migration candidate, but not first: it touches money movement. The link opens the replacement prototype built on this platform, not the production app.",
   "power-apps-pilot":
     "Runs on Power Apps today and is the recommended first migration: engineer-only, no customer PII.",
   planned:
@@ -149,11 +149,19 @@ export function Sidebar() {
               {isCollapsed ? null : (
                 <ul className="pb-[var(--space-100)]">
                   {group.entries.map((entry) => {
-                    // Keyed to THIS entry's href, so a second linked estate
-                    // entry added later cannot light up alongside this one.
+                    // Keyed to THIS entry's href, so the second linked estate
+                    // entry (/refunds) cannot light up alongside the first.
+                    // The KYC entry owns several routes - an analyst on a case
+                    // page is still inside the review queue - so it matches
+                    // against OWNED_ROUTES; every other linked entry owns
+                    // exactly its own path prefix.
                     const active =
-                      entry.href === "/queue" &&
-                      OWNED_ROUTES.some((route) => pathname.startsWith(route));
+                      entry.href === "/queue"
+                        ? OWNED_ROUTES.some((route) =>
+                            pathname.startsWith(route),
+                          )
+                        : entry.href !== undefined &&
+                          pathname.startsWith(entry.href);
                     return (
                       <li key={entry.id}>
                         {entry.href ? (

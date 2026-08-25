@@ -7,7 +7,10 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import Database from "better-sqlite3";
-import { applyAuditTriggers } from "@/db/apply-triggers";
+import {
+  applyAuditTriggers,
+  applyRefundAuditTriggers,
+} from "@/db/apply-triggers";
 import { DATA_DIR, DB_PATH } from "@/lib/config";
 
 /**
@@ -20,7 +23,8 @@ function removeDatabaseFiles(): void {
   if (!fs.existsSync(DATA_DIR)) return;
   const prefix = path.basename(DB_PATH);
   for (const entry of fs.readdirSync(DATA_DIR)) {
-    if (entry.startsWith(prefix)) fs.rmSync(path.join(DATA_DIR, entry), { force: true });
+    if (entry.startsWith(prefix))
+      fs.rmSync(path.join(DATA_DIR, entry), { force: true });
   }
 }
 
@@ -30,14 +34,22 @@ function main(): void {
   fs.mkdirSync(DATA_DIR, { recursive: true });
   removeDatabaseFiles();
 
-  execFileSync("npx", ["drizzle-kit", "push", "--force", "--config", "drizzle.config.ts"], {
-    stdio: "inherit",
-  });
+  execFileSync(
+    "npx",
+    ["drizzle-kit", "push", "--force", "--config", "drizzle.config.ts"],
+    {
+      stdio: "inherit",
+    },
+  );
 
   const sqlite = new Database(DB_PATH);
   try {
     const triggers = applyAuditTriggers(sqlite);
-    console.log(`[db] ${DB_PATH} ready; audit_events triggers: ${triggers.join(", ")}`);
+    const refundTriggers = applyRefundAuditTriggers(sqlite);
+    console.log(
+      `[db] ${DB_PATH} ready; audit_events triggers: ${triggers.join(", ")}; ` +
+        `refund_audit_events triggers: ${refundTriggers.join(", ")}`,
+    );
   } finally {
     sqlite.close();
   }

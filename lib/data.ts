@@ -142,7 +142,17 @@ const ACTION_TO_STATUS: Record<DecisionAction, CaseStatus> = {
 
 let connection: DbConnection | null = null;
 
-function getConnection(): DbConnection {
+/**
+ * The application's one long-lived connection.
+ *
+ * ADDITIVE, and exported rather than private because a SECOND app now runs on
+ * this scaffold (lib/refunds.ts). Under vitest, resolveAppDbPath() hands back a
+ * fresh per-file COPY of the pristine database on EVERY call, so a second
+ * module opening its own connection would silently be looking at a different
+ * database file than this one - a write here would be invisible there. One
+ * process, one handle, both apps.
+ */
+export function getAppConnection(): DbConnection {
   connection ??= createDbConnection(resolveAppDbPath());
   return connection;
 }
@@ -172,26 +182,26 @@ export async function listCases(
   filters: CaseFilters,
   sort?: CaseSort,
 ): Promise<KycCase[]> {
-  return queryCases(getConnection(), filters, sort ?? DEFAULT_CASE_SORT);
+  return queryCases(getAppConnection(), filters, sort ?? DEFAULT_CASE_SORT);
 }
 
 /** `null` for an unknown id - never a throw, never an empty-but-truthy object. */
 export async function getCase(caseId: string): Promise<KycCase | null> {
-  return queryCase(getConnection(), caseId);
+  return queryCase(getAppConnection(), caseId);
 }
 
 /** The most recent decision by `createdAt`, or `null` when there is none. */
 export async function getLatestDecision(
   caseId: string,
 ): Promise<Decision | null> {
-  return queryLatestDecision(getConnection(), caseId);
+  return queryLatestDecision(getAppConnection(), caseId);
 }
 
 /** The applicant plus every case linked to them, newest first. */
 export async function getApplicantContext(
   applicantId: string,
 ): Promise<ApplicantContext> {
-  const conn = getConnection();
+  const conn = getAppConnection();
   const [applicant, cases] = await Promise.all([
     queryApplicant(conn, applicantId),
     queryApplicantCases(conn, applicantId),
@@ -203,11 +213,11 @@ export async function getApplicantContext(
 export async function listAuditEvents(
   filters?: AuditFilters,
 ): Promise<AuditEvent[]> {
-  return queryAuditEvents(getConnection(), filters);
+  return queryAuditEvents(getAppConnection(), filters);
 }
 
 export async function listUsers(): Promise<User[]> {
-  return queryUsers(getConnection());
+  return queryUsers(getAppConnection());
 }
 
 // ---------------------------------------------------------------------------
@@ -227,7 +237,7 @@ export async function listUsers(): Promise<User[]> {
 export async function commitDecision(write: DecisionWrite): Promise<Decision> {
   try {
     return await insertDecision(
-      getConnection(),
+      getAppConnection(),
       {
         caseId: write.caseId,
         action: write.action,
@@ -253,7 +263,7 @@ export async function commitAssignment(
 ): Promise<KycCase> {
   try {
     return await updateAssignment(
-      getConnection(),
+      getAppConnection(),
       {
         caseId: write.caseId,
         assignedTo: write.assignedTo,

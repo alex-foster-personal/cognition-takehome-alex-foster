@@ -14,6 +14,15 @@
 
 import type { Role } from "@/contracts/types";
 
+/**
+ * Re-exported so code OUTSIDE the KYC lane - the refunds app in lib/refunds.ts
+ * and its screens - depends on the platform's role module rather than reaching
+ * into contracts/. contracts/ is the frozen KYC acceptance boundary; it has
+ * nothing to say about refunds, and a second app hanging off it would make the
+ * two look coupled when only the identity model is shared.
+ */
+export type { Role };
+
 export const ROLE_RANK: Record<Role, number> = {
   analyst: 1,
   supervisor: 2,
@@ -25,7 +34,10 @@ export const ROLE_RANK: Record<Role, number> = {
  * not touch a higher rank's decision. CONTRACT.md criteria 2 and 3 generalised
  * to admin, matching criterion 7's broader statement.
  */
-export function canSupersede(actingRole: Role, priorRole: Role | null): boolean {
+export function canSupersede(
+  actingRole: Role,
+  priorRole: Role | null,
+): boolean {
   if (priorRole === null) return true;
   return ROLE_RANK[actingRole] >= ROLE_RANK[priorRole];
 }

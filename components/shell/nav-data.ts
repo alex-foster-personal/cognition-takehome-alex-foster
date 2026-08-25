@@ -109,14 +109,9 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         id: "refunds",
         label: "Refunds dashboard",
         status: "power-apps",
-        modal: {
-          kind: "not-built",
-          whatItIs:
-            "Lets operations issue and track refunds against settled payments, with a maker-checker step above a value threshold and a reason code that reconciles back to the ledger.",
-          wouldCall: ["LEDGERCORE", "KEYSTONE", "CONDUIT"],
-          migration:
-            "Runs on Power Apps today and stays there for now. It is second in the migration order: it handles customer money and PII, so it moves only after the engineer-only pilot below has proved the platform on something that cannot hurt a customer.",
-        },
+        href: "/refunds",
+        title:
+          "The production refunds dashboard still runs on Power Apps. A working replacement prototype now lives in this repo at /refunds: issue a refund, hold it above the checker threshold, approve it as someone other than the maker, and read the append-only trail. It was built on this scaffold AFTER the prototype timer, to measure what the second app costs.",
       },
       {
         id: "chargebacks",

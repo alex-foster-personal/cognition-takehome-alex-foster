@@ -9,9 +9,20 @@
 import type Database from "better-sqlite3";
 
 import { applyAuditTriggers } from "@/db/apply-triggers";
-import { applicants, auditEvents, decisions, kycCases, users } from "@/db/schema";
+import {
+  applicants,
+  auditEvents,
+  decisions,
+  kycCases,
+  users,
+} from "@/db/schema";
 import type { DbConnection } from "@/lib/db";
 import { generateSeedData } from "@/seed/generate";
+import {
+  readRefundCounts,
+  seedRefunds,
+  type RefundSeedCounts,
+} from "@/seed/refunds-seed";
 
 export interface SeedCounts {
   users: number;
@@ -47,8 +58,13 @@ export async function runSeed({
   db,
   sqlite,
   includeAcceptanceAnchors = false,
-}: RunSeedOptions): Promise<{ counts: SeedCounts }> {
+}: RunSeedOptions): Promise<{
+  counts: SeedCounts;
+  refundCounts: RefundSeedCounts;
+}> {
   const data = generateSeedData(includeAcceptanceAnchors);
+  // Held outside the transaction closure so the verification below can read it.
+  let seededRefunds: RefundSeedCounts | null = null;
 
   // One transaction for the whole dataset: a half-seeded database is worse
   // than an empty one, and the audit triggers make a partial state
@@ -68,14 +84,24 @@ export async function runSeed({
     db.delete(applicants).run();
     db.delete(users).run();
 
-    for (const rows of chunk(data.users, CHUNK_SIZE)) db.insert(users).values(rows).run();
-    for (const rows of chunk(data.applicants, CHUNK_SIZE)) db.insert(applicants).values(rows).run();
-    for (const rows of chunk(data.cases, CHUNK_SIZE)) db.insert(kycCases).values(rows).run();
-    for (const rows of chunk(data.decisions, CHUNK_SIZE)) db.insert(decisions).values(rows).run();
+    for (const rows of chunk(data.users, CHUNK_SIZE))
+      db.insert(users).values(rows).run();
+    for (const rows of chunk(data.applicants, CHUNK_SIZE))
+      db.insert(applicants).values(rows).run();
+    for (const rows of chunk(data.cases, CHUNK_SIZE))
+      db.insert(kycCases).values(rows).run();
+    for (const rows of chunk(data.decisions, CHUNK_SIZE))
+      db.insert(decisions).values(rows).run();
     for (const rows of chunk(data.auditEvents, CHUNK_SIZE)) {
       db.insert(auditEvents).values(rows).run();
     }
     applyAuditTriggers(sqlite);
+
+    // The second app on this scaffold seeds inside the SAME transaction, so a
+    // failure in either dataset leaves the database untouched rather than
+    // half-populated. Its rows are in its own three tables and cannot move a
+    // single count seed/ODDITIES.md pins.
+    seededRefunds = seedRefunds(db, sqlite);
   });
   insertAll();
 
@@ -94,12 +120,33 @@ export async function runSeed({
       );
     }
   }
-  return { counts };
+  if (seededRefunds === null) {
+    throw new Error(
+      "[seed] the refunds seed did not run inside the transaction.",
+    );
+  }
+  const expectedRefunds: RefundSeedCounts = seededRefunds;
+  const refundCounts = readRefundCounts(sqlite);
+  for (const table of Object.keys(
+    expectedRefunds,
+  ) as (keyof RefundSeedCounts)[]) {
+    if (refundCounts[table] !== expectedRefunds[table]) {
+      throw new Error(
+        `[seed] ${table}: generated ${expectedRefunds[table]} rows but the database holds ${refundCounts[table]}.`,
+      );
+    }
+  }
+
+  return { counts, refundCounts };
 }
 
 export function readCounts(sqlite: Database.Database): SeedCounts {
   const count = (table: string): number =>
-    (sqlite.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as { n: number }).n;
+    (
+      sqlite.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as {
+        n: number;
+      }
+    ).n;
   return {
     users: count("users"),
     applicants: count("applicants"),
