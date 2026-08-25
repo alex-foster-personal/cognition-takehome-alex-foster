@@ -120,7 +120,7 @@ export function UserMenu({ user }: { user: User }) {
           */}
           <div className="border-t border-separator-tertiary p-[var(--space-150)]">
             <p className="notation text-content-secondary">
-              DEMO CONTROL &middot; SWITCH ROLE
+              <span data-demo-note="">DEMO CONTROL &middot; </span>SWITCH ROLE
             </p>
             <div className="mt-[var(--space-100)] flex">
               {ROLES.map((option: Role) => (
@@ -140,7 +140,10 @@ export function UserMenu({ user }: { user: User }) {
                 </button>
               ))}
             </div>
-            <p className="label-text mt-[var(--space-100)] font-normal">
+            <p
+              className="label-text mt-[var(--space-100)] font-normal"
+              data-demo-note=""
+            >
               Stands in for KEYSTONE. Changing role changes what the UI offers;
               the server re-reads it and enforces independently.
             </p>

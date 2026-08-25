@@ -1,6 +1,6 @@
 # Code quality report
 
-Generated 2026-08-25T01:46:07.594Z by `npm run quality`.
+Generated 2026-08-25T02:02:42.830Z by `npm run quality`.
 
 Every number is compared against `ops/quality/baseline.json`. Only a worse
 number fails the build; a better number is a ratchet you can bank with
@@ -36,14 +36,14 @@ a big file nobody edits is not urgent. Report only, never gated.
 | file | commits | lines | score |
 | ---- | ------: | ----: | ----: |
 | `seed/generate.ts` | 4 | 1350 | 5400 |
-| `app/case/[id]/page.tsx` | 8 | 450 | 3600 |
+| `app/case/[id]/page.tsx` | 9 | 450 | 4050 |
 | `tests/screening.test.ts` | 7 | 450 | 3150 |
 | `lib/backend-sqlite.ts` | 5 | 601 | 3005 |
-| `components/case/decision-panel.tsx` | 8 | 246 | 1968 |
-| `app/queue/page.tsx` | 8 | 242 | 1936 |
+| `components/case/decision-panel.tsx` | 9 | 246 | 2214 |
+| `app/queue/page.tsx` | 8 | 245 | 1960 |
 | `lib/data.ts` | 7 | 273 | 1911 |
 | `scripts/quality-gate.ts` | 2 | 933 | 1866 |
 | `components/queue/queue-table.tsx` | 4 | 290 | 1160 |
-| `components/shell/user-menu.tsx` | 5 | 210 | 1050 |
+| `components/shell/user-menu.tsx` | 5 | 213 | 1065 |
 | `components/data-grid.tsx` | 6 | 174 | 1044 |
 | `app/audit/page.tsx` | 7 | 142 | 994 |

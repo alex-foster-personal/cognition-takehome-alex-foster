@@ -308,3 +308,10 @@
 [data-explainers="off"] [data-demo-note-alt] {
   display: revert;
 }
+
+/* /access permission matrix: with explainers off the Enforcement column
+   (source-file citations, reviewer-facing) is hidden, so the grid drops its
+   fifth track to keep the remaining columns aligned. */
+[data-explainers="off"] .access-matrix-row {
+  grid-template-columns: minmax(0, 1fr) 5rem 5rem 5rem;
+}

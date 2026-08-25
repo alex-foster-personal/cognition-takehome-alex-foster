@@ -74,7 +74,7 @@ const ACCESS_ROWS: AccessRow[] = [
 ];
 
 const MATRIX_GRID =
-  "grid grid-cols-[minmax(0,1fr)_5rem_5rem_5rem_16rem] items-center gap-4";
+  "access-matrix-row grid grid-cols-[minmax(0,1fr)_5rem_5rem_5rem_16rem] items-center gap-4";
 
 export default async function AccessPage() {
   const cookieValue = (await cookies()).get(DEMO_ROLE_COOKIE)?.value;
@@ -99,8 +99,12 @@ export default async function AccessPage() {
           ) : (
             <>({formatRole(role)})</>
           )}
-          . Every row is computed from the predicate the server enforces with,
-          so this table cannot drift from what the app will actually let you do.
+          .{" "}
+          <span data-demo-note="">
+            Every row is computed from the predicate the server enforces with,
+            so this table cannot drift from what the app will actually let you
+            do.
+          </span>
         </p>
       </header>
 
@@ -120,6 +124,7 @@ export default async function AccessPage() {
           <span
             className="notation cursor-help text-content-secondary"
             title="Where the application checks this permission."
+            data-demo-note=""
           >
             Enforcement
           </span>
@@ -146,7 +151,10 @@ export default async function AccessPage() {
                   </span>
                 );
               })}
-              <span className="truncate font-mono text-[11px] text-content-secondary">
+              <span
+                className="truncate font-mono text-[11px] text-content-secondary"
+                data-demo-note=""
+              >
                 {row.enforcedAt}
               </span>
             </li>
@@ -154,7 +162,10 @@ export default async function AccessPage() {
         </ul>
       </div>
 
-      <section className="mt-[var(--space-100)] border border-separator-secondary border-l-2 border-l-info-base bg-info-tint p-[var(--space-200)]">
+      <section
+        className="mt-[var(--space-100)] border border-separator-secondary border-l-2 border-l-info-base bg-info-tint p-[var(--space-200)]"
+        data-demo-note=""
+      >
         <p className="notation text-info-text">
           WHERE THESE ACTUALLY COME FROM
         </p>

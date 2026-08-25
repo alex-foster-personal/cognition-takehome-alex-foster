@@ -13,7 +13,7 @@ export default function NotFound() {
       <div className="surface-panel max-w-[640px]">
         <p className="notation text-content-secondary">404</p>
         <h1 className="mt-[var(--space-100)]">
-          No such case in this environment
+          No such case<span data-demo-note=""> in this environment</span>
         </h1>
         <p className="label-text mt-[var(--space-150)] font-normal">
           The case id in the address does not match a row in the seeded

@@ -150,7 +150,10 @@ export default async function QueuePage({
             Review queue
           </p>
           <h1>Case queue</h1>
-          <p className="label-text mt-[var(--space-100)] max-w-xl font-normal">
+          <p
+            className="label-text mt-[var(--space-100)] max-w-xl font-normal"
+            data-demo-note=""
+          >
             Every case matching the current filter, counted in full.
           </p>
         </div>

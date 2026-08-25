@@ -81,7 +81,7 @@ export function ScreeningPanel({ result }: { result: ScreeningResult }) {
         </span>
         <Badge tone={status.tone}>{status.label}</Badge>
         <span className="notation text-neutral-text">
-          SENTRY · OFAC SDN via Moov Watchman
+          SENTRY<span data-demo-note=""> · OFAC SDN via Moov Watchman</span>
         </span>
       </header>
 
