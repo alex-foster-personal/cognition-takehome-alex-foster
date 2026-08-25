@@ -1,63 +1,19 @@
 // app/apps/[slug]/page.tsx
-// Mocked first screen for each estate application this build does not ship.
-// One template, twelve config entries (mock-data.ts). The page exists to make
-// the estate argument concrete - what each app's landing page would be, built
-// from the live app's own grid, tokens and layout - while remaining honest:
-// a permanent MOCKUP badge (visible in both explainer states, like ENV:
-// DEMO), static hand-written data, and not one wired control.
+// Chrome for the twelve mocked estate first screens (app/apps/_pages/). Each
+// body was designed and built per-app - distinct layout, distinct hero - by
+// its own agent pair (researcher, then builder) against the same house
+// tokens. This file renders what is common and honest about all of them:
+// the status chip, a permanent MOCKUP badge (visible in both explainer
+// states, like ENV: DEMO), the title, and the toggleable what-this-app-
+// would-be section sourced from the sidebar's estate registry.
 
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { DataGrid, type DataGridColumn } from "@/components/data-grid";
 import {
   NAV_ENTRIES,
   NAV_STATUS_LABEL,
 } from "@/components/shell/nav-data";
-import { MOCK_APP_PAGES, type MockCell, type MockKpi } from "./mock-data";
-
-const KPI_TONE_CLASSES: Record<string, string> = {
-  positive: "text-positive-text",
-  negative: "text-negative-text",
-  warning: "text-warning-text",
-  info: "text-info-text",
-};
-
-const CELL_TONE_CLASSES: Record<string, string> = {
-  positive: "border-positive-base bg-positive-tint text-positive-text",
-  negative: "border-negative-base bg-negative-tint text-negative-text",
-  warning: "border-warning-base bg-warning-tint text-warning-text",
-  info: "border-info-base bg-info-tint text-info-text",
-  neutral: "border-neutral-base bg-neutral-tint text-neutral-text",
-};
-
-function renderCell(cell: MockCell) {
-  if (typeof cell === "string") return cell;
-  return (
-    <span
-      className={`notation border px-[var(--space-50)] ${CELL_TONE_CLASSES[cell.tone]}`}
-    >
-      {cell.text}
-    </span>
-  );
-}
-
-function KpiCard({ kpi }: { kpi: MockKpi }) {
-  return (
-    <div className="flex min-w-[160px] flex-1 flex-col gap-[var(--space-25)] border border-separator-secondary bg-surface-primary p-[var(--space-150)]">
-      <span className="notation text-content-secondary">{kpi.label}</span>
-      <span
-        className={`font-mono text-[24px] leading-none ${
-          kpi.tone ? KPI_TONE_CLASSES[kpi.tone] : "text-content-primary"
-        }`}
-      >
-        {kpi.value}
-      </span>
-      {kpi.hint ? (
-        <span className="text-[11px] text-content-secondary">{kpi.hint}</span>
-      ) : null}
-    </div>
-  );
-}
+import { MOCK_APP_PAGES } from "@/app/apps/_pages";
 
 export async function generateMetadata({
   params,
@@ -66,7 +22,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const page = MOCK_APP_PAGES[slug];
-  return { title: page ? `${page.title} - Meridian` : "Meridian" };
+  return { title: page ? `${page.meta.title} - Meridian` : "Meridian" };
 }
 
 export default async function MockAppPage({
@@ -78,23 +34,11 @@ export default async function MockAppPage({
   const page = MOCK_APP_PAGES[slug];
   const entry = NAV_ENTRIES.find((candidate) => candidate.id === slug);
   if (!page || !entry || entry.status === "live") notFound();
-
-  type Row = { key: string; cells: readonly MockCell[] };
-  const rows: Row[] = page.rows.map((cells, index) => ({
-    key: `row-${index}`,
-    cells,
-  }));
-  const columns: DataGridColumn<Row>[] = page.columns.map((column, index) => ({
-    key: column.key,
-    header: column.header,
-    align: column.align,
-    width: column.width,
-    render: (row: Row) => renderCell(row.cells[index]),
-  }));
+  const { Body } = page;
 
   return (
-    <div className="mx-auto w-full max-w-[1180px] p-[var(--space-300)]">
-      <header className="mb-[var(--space-200)]">
+    <div className="mx-auto w-full max-w-[1280px] p-[var(--space-200)]">
+      <header className="mb-[var(--space-150)]">
         <div className="flex items-center gap-[var(--space-100)]">
           <p className="notation text-content-secondary">
             {NAV_STATUS_LABEL[entry.status]}
@@ -106,25 +50,13 @@ export default async function MockAppPage({
             MOCKUP
           </span>
         </div>
-        <h1 className="mt-[var(--space-50)]">{page.title}</h1>
-        <p className="label-text mt-[var(--space-100)] max-w-2xl font-normal">
-          {page.subtitle}
+        <h1 className="mt-[var(--space-50)]">{page.meta.title}</h1>
+        <p className="label-text mt-[var(--space-75)] max-w-2xl font-normal">
+          {page.meta.subtitle}
         </p>
       </header>
 
-      <div className="mb-[var(--space-200)] flex flex-wrap gap-[var(--space-100)]">
-        {page.kpis.map((kpi) => (
-          <KpiCard key={kpi.label} kpi={kpi} />
-        ))}
-      </div>
-
-      <DataGrid
-        variant="grid"
-        columns={columns}
-        rows={rows}
-        rowKey={(row) => row.key}
-        caption={page.tableCaption}
-      />
+      <Body />
 
       {entry.modal ? (
         <section
