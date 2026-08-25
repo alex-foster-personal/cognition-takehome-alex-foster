@@ -1,6 +1,6 @@
 # Design assets v2: internal-tools design language for the Meridian KYC review queue
 
-Research date: Thu 20 Aug 2026. Supersedes `design-assets.md` (the Cognition marketing-site brief).
+Research date: Thu 20 Aug 2026.
 
 Purpose: restyle the KYC review queue so it reads as an internal tool built inside a financial
 institution, not as a startup marketing site. Audience is a fintech VP of Engineering who has

@@ -2,7 +2,7 @@
 
 Record of the integration session defined by `playbooks/session-prompts/S-integration.md`.
 
-## Run note - Thu 21 Aug 2026 (takeover session)
+## Run note - Fri 21 Aug 2026 (takeover session)
 
 The seven lane PRs (#2-#8) were **already merged into `main`** when this session started, in the
 documented order (`#7 -> #6 -> #5 -> #2 -> #3 -> #8 -> #4`), as merge commits, within eight seconds

@@ -34,13 +34,13 @@ Everything else:
 | Command                   | What it does                                                                                                                                                                                                                  |
 | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm run lint`            | ESLint over the repository.                                                                                                                                                                                                   |
-| `npm test`                | Vitest: the acceptance oracle plus lane tests.                                                                                                                                                                                |
+| `npm test`                | Vitest (the acceptance oracle, the lane tests and the quality-gate tests), then the chained audit-access guard, `npm run test:audit-guard`.                                                                                   |\n| `npm run quality`         | The quality ratchet: measures lint debt, type errors, architecture contracts, dead code, file size and duplication against `ops/quality/baseline.json`, and fails only if a number got worse. See `ops/quality/README.md`.     |
 | `npm run test:acceptance` | The acceptance oracle only (`tests/acceptance/**`).                                                                                                                                                                           |
 | `npm run build`           | Production build; `next.config.ts` sets `output: "standalone"`.                                                                                                                                                               |
 | `npm run start`           | Serve a production build. It answers on port 3000, and Next prints a warning that `next start` is not the intended server for `output: "standalone"`; the container runs `node server.js` from the standalone output instead. |
 | `npm run db:reset`        | `db:push` then `db:seed`.                                                                                                                                                                                                     |
 
-`just` ([casey/just](https://github.com/casey/just)) is a convenience layer over exactly those scripts and nothing else: `just --list` prints the recipes, `just check` runs lint and tests together. Every recipe is a one-line delegation to an npm script, so `just build` and `npm run build` cannot drift apart. `just` is optional; read the `justfile` and run the npm script directly if you would rather not install it.
+`just` ([casey/just](https://github.com/casey/just)) is a convenience layer over those scripts: `just --list` prints the recipes, `just check` runs lint and tests together, and `just quality` runs the ratchet. Every recipe is a one-line delegation to an npm script, so `just build` and `npm run build` cannot drift apart. `just` is optional; read the `justfile` and run the npm script directly if you would rather not install it.
 
 ### Containers
 
@@ -116,7 +116,7 @@ The screening seam is the sharpest example of the convention, and it is the one 
 | `app/`, `components/`        | Routes and shared UI. `components/data-grid.tsx` and `components/badge.tsx` are shared and read-only after the scaffold.                                                               |
 | `docs/`                      | `docs/DECISIONS.md` and the Salt design brief (`docs/design-brief.md`) the tokens come from.                                                                                           |
 | `playbooks/session-prompts/` | The prompt contract for every agent session in the build, plus the DAG.                                                                                                                |
-| `specs/`                     | The adversarial review and the hardening-round log.                                                                                                                                    |
+| `ops/quality/`               | The quality ratchet's baseline, its design note, and the generated report.                                                                                                              |
 
 Who owns which path, and what is frozen against edits, is the ownership table in `contracts/ui.contract.md` section 1.
 
@@ -124,10 +124,10 @@ Who owns which path, and what is frozen against edits, is the ownership table in
 
 Verified on the merged tree at integration, by running it:
 
-- `npm test`: `Test Files 5 passed (5)` / `Tests 36 passed (36)`, three consecutive runs.
+- `npm test`: `Tests 61 passed (61)` (the acceptance oracle, the lane tests and the quality-gate tests), followed by the chained audit-access guard, `7 cases passed`. The oracle subset held across three consecutive runs.
 - `npm run test:acceptance`: `Test Files 4 passed (4)` / `Tests 14 passed (14)`. The scaffold's baseline was `13 passed | 1 skipped` against the in-memory reference backend; the one-file swap in `contracts/harness-resolver.ts` now registers the real SQLite backend, and the capability-conditional skip converted to a pass exactly as `contracts/ui.contract.md` section 9 specifies. No other number in the oracle moved.
 - `npm run lint` and `npm run build`: both exit 0; the four contract routes and the three supporting pages all build.
-- `npm run db:reset` (`db:push` then `db:seed`): seeds 1,200 cases / 1,161 applicants / 3,968 audit events deterministically, and the push step verifies both append-only audit triggers by attempting the forbidden `UPDATE` and `DELETE` and requiring them to fail.
+- `npm run db:reset` (`db:push` then `db:seed`): seeds 1,200 cases / 1,161 applicants / 3,968 audit events deterministically. The push step installs the append-only audit triggers and refuses to continue unless both are present in `sqlite_master`; the seed step then proves they actually fire, by running the forbidden `UPDATE` and `DELETE` against a real row, requiring both to throw, and re-counting `audit_events` afterwards to confirm nothing moved (`seed/reset.ts`). A trigger that exists but does not fire would pass the first check and fail the second.
 - `npm run dev`: serves `/`, `/queue`, `/case/[id]` and `/audit` with the shell mounted, plus `/docs`, `/access` and `/integration`.
 - The `just` recipes were not separately re-run; each is a one-line delegation to the npm script above it, which is the property that makes re-running them redundant.
 

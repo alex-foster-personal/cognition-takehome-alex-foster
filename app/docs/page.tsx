@@ -23,9 +23,10 @@ interface DocEntry {
   note: string;
 }
 
-// Every entry names a file that exists in THIS repository - the list is the
-// shape of the reference build's, but the membership was verified against the
-// working tree rather than copied.
+// Every entry names a file that exists in THIS repository, verified against the
+// working tree. The list is deliberately the documents a reviewer needs to judge
+// the build: the frozen contracts, the decisions, the seed's adversarial data,
+// and the prompts that produced it.
 const DOCS: DocEntry[] = [
   {
     file: "contracts/CONTRACT.md",
@@ -63,19 +64,9 @@ const DOCS: DocEntry[] = [
     note: "The adversarial data deliberately planted in the 1,200-case seed, and what each one is there to break.",
   },
   {
-    file: "specs/adversarial-review-r1.md",
-    label: "Adversarial review, round 1",
-    note: "The review that produced this shell, including everything it decided NOT to build.",
-  },
-  {
-    file: "specs/hardening-rounds.md",
-    label: "Hardening rounds",
-    note: "The numbered hardening passes run against the build, with what each round changed.",
-  },
-  {
     file: "playbooks/session-prompts/README.md",
     label: "Rebuild playbooks",
-    note: "The session prompts this application was built from - the claim the whole exercise is testing.",
+    note: "The session prompts this application was built from, and the dependency order they ran in.",
   },
 ];
 
