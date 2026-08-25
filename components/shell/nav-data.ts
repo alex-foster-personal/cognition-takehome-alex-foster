@@ -22,7 +22,7 @@ export interface NavEntry {
   id: string;
   label: string;
   status: NavStatus;
-  /** Present only on LIVE entries; everything else links to its mocked first screen at /apps/<id>. */
+  /** Present only on LIVE entries; everything else opens a modal. */
   href?: string;
   /** Native tooltip on the entry. */
   title?: string;

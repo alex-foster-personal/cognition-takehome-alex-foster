@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { StubModalTrigger } from "@/components/modal";
 import {
   ESTATE_APP_COUNT,
   NAV_GROUPS,
@@ -61,6 +62,18 @@ function StatusChip({ status }: { status: NavEntry["status"] }) {
     >
       {NAV_STATUS_LABEL[status]}
     </span>
+  );
+}
+
+function EntryModalBody({ entry }: { entry: NavEntry }) {
+  const modal = entry.modal;
+  if (!modal) return null;
+  return (
+    <>
+      <p>{modal.whatItIs}</p>
+      {modal.migration ? <p>{modal.migration}</p> : null}
+      {modal.build ? <p>{modal.build}</p> : null}
+    </>
   );
 }
 
@@ -136,33 +149,45 @@ export function Sidebar() {
               {isCollapsed ? null : (
                 <ul className="pb-[var(--space-100)]">
                   {group.entries.map((entry) => {
-                    // The live app lights up on every route it owns; a
-                    // mocked estate entry lights up on its own /apps/ page.
-                    const href = entry.href ?? `/apps/${entry.id}`;
-                    const active = entry.href
-                      ? OWNED_ROUTES.some((route) => pathname.startsWith(route))
-                      : pathname === href;
+                    // Keyed to THIS entry's href, so a second linked estate
+                    // entry added later cannot light up alongside this one.
+                    const active =
+                      entry.href === "/queue" &&
+                      OWNED_ROUTES.some((route) => pathname.startsWith(route));
                     return (
                       <li key={entry.id}>
-                        <Link
-                          href={href}
-                          title={entry.title}
-                          aria-current={active ? "page" : undefined}
-                          className={`${ENTRY_CLASSES} ${
-                            active
-                              ? "border-l-accent-500 bg-accent-100 font-semibold"
-                              : "border-l-transparent"
-                          }`}
-                        >
-                          <span
-                            className={
-                              entry.href ? undefined : "text-content-secondary"
-                            }
+                        {entry.href ? (
+                          <Link
+                            href={entry.href}
+                            title={entry.title}
+                            aria-current={active ? "page" : undefined}
+                            className={`${ENTRY_CLASSES} ${
+                              active
+                                ? "border-l-accent-500 bg-accent-100 font-semibold"
+                                : "border-l-transparent"
+                            }`}
                           >
-                            {entry.label}
-                          </span>
-                          <StatusChip status={entry.status} />
-                        </Link>
+                            <span>{entry.label}</span>
+                            <StatusChip status={entry.status} />
+                          </Link>
+                        ) : (
+                          <StubModalTrigger
+                            kind={entry.modal?.kind ?? "not-built"}
+                            title={entry.label}
+                            wouldCall={entry.modal?.wouldCall}
+                            trigger={
+                              <>
+                                <span className="text-content-secondary">
+                                  {entry.label}
+                                </span>
+                                <StatusChip status={entry.status} />
+                              </>
+                            }
+                            triggerClassName={`${ENTRY_CLASSES} border-l-transparent`}
+                          >
+                            <EntryModalBody entry={entry} />
+                          </StubModalTrigger>
+                        )}
                       </li>
                     );
                   })}
