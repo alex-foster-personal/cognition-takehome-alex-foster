@@ -19,7 +19,10 @@
     "quality:fast": "tsx scripts/quality-gate.ts --only eslint,tsc,arch,size,tests,hotspots",
     "db:push": "tsx db/push.ts",
     "db:seed": "tsx db/seed-cli.ts",
-    "db:reset": "npm run db:push && npm run db:seed"
+    "db:reset": "npm run db:push && npm run db:seed",
+    "sync": "tsx lib/sync/cli.ts run",
+    "sync:status": "tsx lib/sync/cli.ts status",
+    "mock:estate": "tsx mocks/estate-api/server.ts"
   },
   "dependencies": {
     "better-sqlite3": "^12.11.1",

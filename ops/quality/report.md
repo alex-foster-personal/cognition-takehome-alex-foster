@@ -1,6 +1,6 @@
 # Code quality report
 
-Generated 2026-08-25T00:35:35.684Z by `npm run quality`.
+Generated 2026-08-25T01:04:05.462Z by `npm run quality`.
 
 Every number is compared against `ops/quality/baseline.json`. Only a worse
 number fails the build; a better number is a ratchet you can bank with
@@ -25,7 +25,7 @@ number fails the build; a better number is a ratchet you can bank with
 | `file_size.max_ts` | 1350 | 1350 | held | lines | seed/generate.ts |
 | `file_size.over_limit_ts` | 3 | 3 | held | files > 600 lines |  |
 | `duplication.percent` | 0 | 0 | held | % duplicated lines | 0 clones |
-| `tests.count` | 71 | 71 (floor) | held | vitest tests (floor: lower is worse) | 71 passed |
+| `tests.count` | 86 | 86 (floor) | held | vitest tests (floor: lower is worse) | 86 passed |
 | `hotspots.max_score` | 5400 | n/a | report only | churn x lines (90 days) | seed/generate.ts (4 commits x 1350 lines) |
 
 ## Change hotspots (last 90 days)

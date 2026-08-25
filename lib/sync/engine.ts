@@ -31,7 +31,7 @@ import type { DbConnection } from "@/lib/db";
 
 export type SagaContext = Record<string, unknown>;
 
-export interface SagaStep<Ctx extends SagaContext> {
+interface SagaStep<Ctx extends SagaContext> {
   name: string;
   execute(ctx: Ctx, conn: DbConnection): Promise<void>;
   compensate(ctx: Ctx, conn: DbConnection): Promise<void>;

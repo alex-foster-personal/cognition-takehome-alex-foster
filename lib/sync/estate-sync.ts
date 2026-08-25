@@ -26,12 +26,12 @@
 import { eq, inArray } from "drizzle-orm";
 import { applicants, kycCases, syncState } from "@/db/schema";
 import type { ApplicantRow, KycCaseRow } from "@/db/schema";
-import type { DbConnection } from "@/lib/db";
+
 import { fetchEstateCases, type EstateCaseRecord } from "@/lib/sync/estate-client";
 import type { Saga, SagaContext } from "@/lib/sync/engine";
 
 export const ESTATE_CURSOR_KEY = "estate-api-cursor";
-export const ESTATE_SYNC_SAGA_NAME = "estate-case-sync";
+const ESTATE_SYNC_SAGA_NAME = "estate-case-sync";
 
 interface TransformedRows {
   applicantRows: ApplicantRow[];
@@ -70,7 +70,7 @@ export function localIdsFor(externalId: string): { applicantId: string; caseId: 
   return { applicantId: `applicant-${externalId}`, caseId: `case-${externalId}` };
 }
 
-export function transformEstateRecord(record: EstateCaseRecord): {
+function transformEstateRecord(record: EstateCaseRecord): {
   applicantRow: ApplicantRow;
   caseRow: KycCaseRow;
 } {

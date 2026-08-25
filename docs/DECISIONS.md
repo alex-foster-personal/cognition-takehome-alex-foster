@@ -64,6 +64,16 @@ These are build decisions. The code rules live in `contracts/CONTRACT.md`, seam 
 
 **Given up.** A type whose members are all reachable. That is a real cost: someone reading `contracts/types.ts` alone cannot know half the union is unreachable, and a naive exhaustive `switch` carries two branches that never execute. The compensating control is the type's contract file and this record say so in the same words.
 
+## 8. Durable sync: a journaled saga engine in-process, not Temporal
+
+**Decision.** The sync from the estate-of-record (the seam the CASEWORKS row of `contracts/external-systems.contract.md` names) is implemented as a durable execution on the app's own SQLite: a write-ahead run journal (`sync_runs`, `sync_steps`), strict-order steps with per-step retry, a JSON context checkpoint after every step, reverse-order compensation on permanent failure, and forward recovery from the last checkpoint on restart (`lib/sync/engine.ts`). Temporal is not a dependency of this repo.
+
+**Reason.** The property a reviewer should be able to verify is that a sync killed mid-run loses nothing and never leaves the book half-applied - and that property is provable here by actually killing the process, which `tests/sync/crash-resume.test.ts` does with a real SIGKILL at two injected crash points. Adding Temporal would buy the same semantics at the cost of a second runtime (`temporal server start-dev` or another container) in a repo whose value is that `npm install && npm run db:reset && npm run dev` is the whole setup, and whose stack is deliberately boring. The journal tables also keep the durability story inspectable in the same database the reviewer is already reading.
+
+**The contract the engine imposes.** Every step must be idempotent, because a crash between a step's effect and its journal write means re-execution on resume - the same contract Temporal places on activities. The estate sync earns idempotency with deterministic local ids derived from external ids, and takes its prior-state snapshot as a step of its own *before* the upsert so the checkpointed rewind data is always true.
+
+**Given up.** Everything Temporal adds beyond the core property: horizontal workers, versioned workflow histories, cross-service activities, an operational UI, and battle-tested failure taxonomies. At production scale this engine should be replaced by Temporal rather than grown to meet it - the saga is already expressed as steps with compensations, which is Temporal's own shape, so the migration is a host swap, not a rewrite.
+
 ## The rebuild, measured
 
 The from-scratch Devin rebuild ran against the frozen harness on Fri 21 Aug 2026. These are measured build-vs-buy numbers, not estimates:
