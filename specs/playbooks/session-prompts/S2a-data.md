@@ -13,7 +13,6 @@ review:
     criteria: "Flip contracts/harness-resolver.ts to SQLite locally, run test:acceptance, match the clean-main baseline recorded by S1 including both raw audit attacks, then restore the resolver before committing."
   - name: "Devin Review, fix loop <=2"
     criteria: "Mark the PR ready, run Analyze, and fix P0 and P1 findings. Stop after two fix passes and report anything left."
-sol-variant: complete
 ---
 
 # S2a: data layer and adversarial seed

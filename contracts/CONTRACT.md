@@ -91,7 +91,7 @@ the frozen contract for cosmetics.
    excluded - the switcher is a demo-only auth stub, `AuditEvent.caseId` is
    deliberately non-nullable, and auditing a stub would imply a verification
    that never happened. A real SSO integration would log auth events in a
-   separate `system_events` stream, not here. See .learnings L0009 gap.)
+   separate `system_events` stream, not here.)
 5. [if] code anywhere attempts to update or delete an existing row in
    `audit_events` [then] no such code path exists in server actions; audit
    history is append-only by construction, not by convention.

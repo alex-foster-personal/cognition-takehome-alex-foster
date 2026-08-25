@@ -19,10 +19,9 @@ review:
   - name: self-verify
     criteria: "Run the full verification list and paste verbatim output. tsc must be clean on a fresh clone with no prior build. sqlite_master must report both audit triggers. Record the clean-main npm test baseline for later lanes."
   - name: seam freeze gate
-    criteria: "Alex reads contracts/ui.contract.md before merge. Ownership, grid variants, shell, read, write, role-gate, and screening contracts are complete and frozen when this PR merges."
+    criteria: "A human reads contracts/ui.contract.md before merge. Ownership, grid variants, shell, read, write, role-gate, and screening contracts are complete and frozen when this PR merges."
   - name: "Devin Review, fix loop <=2"
     criteria: "Mark the PR ready, run Analyze, and fix P0 and P1 findings. Stop after two fix passes and report anything left."
-sol-variant: complete
 ---
 
 # S1: scaffold and freeze the seams

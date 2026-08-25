@@ -22,7 +22,6 @@ review:
     criteria: "The resolver points at lib/backend-sqlite.ts. test:acceptance matches the clean-main baseline and executes both raw audit mutation attacks. No other result closes the run."
   - name: "blinded design review, fix loop <=2"
     criteria: "A reviewer unfamiliar with the build checks all three screens at 1280x720 against the design brief and R1 before reading PRs. Fix P0 and P1 findings for at most two passes."
-sol-variant: complete
 ---
 
 # S-integration: merge, verify, and open the release PR

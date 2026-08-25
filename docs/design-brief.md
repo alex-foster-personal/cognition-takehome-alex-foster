@@ -198,7 +198,7 @@ app. Tightening the spacing is doing most of the work.
 (avatars, toggle knobs).
 
 So: **radius 0 everywhere; full pill only for avatars and switch knobs.** This is the same
-convention the v1 Cognition brief used, so the existing global `border-radius: 0` reset carries
+convention the v1 brief used, so the existing global `border-radius: 0` reset carries
 over unchanged.
 
 (For reference, if you ever flip to `data-corner="rounded"`, medium density gives 2/4/6/8/10/12px.

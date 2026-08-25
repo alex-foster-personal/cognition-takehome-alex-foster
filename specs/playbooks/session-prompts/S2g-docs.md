@@ -23,7 +23,6 @@ review:
     criteria: "Check every factual README and DECISIONS claim against code or a frozen contract. Recheck TODO, not yet, and does not exist statements for staleness."
   - name: "Devin Review, fix loop <=2"
     criteria: "Mark the PR ready, run Analyze, and fix P0 and P1 findings. Stop after two fix passes and report anything left."
-sol-variant: complete
 ---
 
 # S2g: documentation and runtime assets

@@ -21,7 +21,6 @@ review:
     criteria: "Read all sidebar and bauble modals together. Each names the app's specific fintech function. Rewrite any pair whose copy could be swapped without detection."
   - name: "Devin Review, fix loop <=2"
     criteria: "Mark the PR ready, run Analyze, and fix P0 and P1 findings. Stop after two fix passes and report anything left."
-sol-variant: complete
 ---
 
 # S2d: estate shell and modal system

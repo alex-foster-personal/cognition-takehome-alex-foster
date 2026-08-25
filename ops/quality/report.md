@@ -1,6 +1,6 @@
 # Code quality report
 
-Generated 2026-08-25T00:12:26.667Z by `npm run quality`.
+Generated 2026-08-25T00:35:35.684Z by `npm run quality`.
 
 Every number is compared against `ops/quality/baseline.json`. Only a worse
 number fails the build; a better number is a ratchet you can bank with
@@ -41,9 +41,9 @@ a big file nobody edits is not urgent. Report only, never gated.
 | `lib/backend-sqlite.ts` | 5 | 601 | 3005 |
 | `app/queue/page.tsx` | 8 | 242 | 1936 |
 | `lib/data.ts` | 7 | 273 | 1911 |
+| `scripts/quality-gate.ts` | 2 | 933 | 1866 |
 | `components/case/decision-panel.tsx` | 7 | 238 | 1666 |
 | `components/queue/queue-table.tsx` | 4 | 290 | 1160 |
 | `components/shell/user-menu.tsx` | 5 | 210 | 1050 |
 | `components/data-grid.tsx` | 6 | 174 | 1044 |
 | `app/audit/page.tsx` | 7 | 142 | 994 |
-| `scripts/quality-gate.ts` | 1 | 933 | 933 |

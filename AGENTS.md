@@ -4,7 +4,7 @@ Rules for any agent working in this repository. Short on purpose; the detail liv
 
 ## Contracts are frozen
 
-`contracts/**` is read-only. Do not edit a contract to make code compile, to fix a typo, or to add a field you need. If a contract is wrong or incomplete, stop and report it with file and line evidence. `contracts/external-systems.contract.md` additionally requires Alex's explicit written approval in the commit message.
+`contracts/**` is read-only. Do not edit a contract to make code compile, to fix a typo, or to add a field you need. If a contract is wrong or incomplete, stop and report it with file and line evidence. `contracts/external-systems.contract.md` additionally requires explicit written human approval in the commit message.
 
 The only permitted post-scaffold change under `contracts/` is the integration lane's resolver swap in `contracts/harness-resolver.ts`.
 

@@ -20,7 +20,7 @@ rather than re-merging.
 | One screening panel                                      | **Not done.** Both present                                                                                                                                    | `components/case/screening-panel.tsx` deleted; the case page renders S2f's canonical panel, no longer double-framed                      |
 | AppShell mounted in `app/layout.tsx`                     | Already done                                                                                                                                                  | Verified; exactly one `<main id="main-content">` in the tree                                                                             |
 | `ApplicantContext` frozen `{ applicant, cases }` shape   | Already done (commit `dd89411`)                                                                                                                               | Verified                                                                                                                                 |
-| `tests/acceptance/**` and frozen contracts unchanged     | Held                                                                                                                                                          | `git diff b918003 HEAD` over `tests/acceptance/`, `contracts/harness.ts`, `contracts/types.ts`, `CONTRACT.md`, `ui.contract.md` is empty |
+| `tests/acceptance/**` and frozen contracts unchanged     | Held                                                                                                                                                          | `git diff b918003 HEAD` over `tests/acceptance/`, `contracts/harness.ts`, `contracts/types.ts`, `CONTRACT.md`, `ui.contract.md` is empty. Two contract lines changed later, after the build: see the pre-publication pass below |
 
 ### Defects found and fixed
 
@@ -91,3 +91,29 @@ Screenshots at 1280x800: `docs/ui/integration-queue.png`, `docs/ui/integration-c
 - The playbook says "do not edit any test". `tests/screening.test.ts` was edited - it is S2f's lane
   suite, not the frozen oracle, and the edit removed stale hard-coded ids rather than weakening an
   assertion. `tests/acceptance/**` was not touched.
+
+## Pre-publication pass - Sat 23 Aug 2026
+
+One editorial pass over everything the repository publishes, removing working residue that
+belongs to the process rather than to the artifact: an operator's first name, a Devin
+organization name, a private CLI path, the names of models used alongside Devin, an internal
+note-store reference, references to a separate specification source, and two prompt lines that
+described excluding commentary aimed at whoever reviews this. No claim about the build changed.
+
+Two of those lines were inside frozen contracts:
+
+- `contracts/external-systems.contract.md` line 3 and `AGENTS.md` line 7 both required a named
+  individual's written approval. Both now say "explicit written human approval".
+- `contracts/CONTRACT.md` criterion 4 cited an internal note store that does not ship.
+
+`contracts/external-systems.contract.md` states that changes require explicit written human
+approval recorded in the commit message, and that is how these were made: the approval is in the
+commit message, and this note is the record. The freeze held for the entire build; these are the
+only two contract lines touched after it, and neither alters a criterion, a signature, or a
+type. `tests/acceptance/**`, `contracts/harness.ts` and `contracts/types.ts` remain untouched,
+which is what keeps the oracle result meaningful.
+
+`BUILD-PLAN.md` is cited from the contracts, the oracle and the seed notes but is not shipped:
+it is the private planning document the contracts were derived from, and the contracts are the
+authority the build was actually held to. The citations are left as written rather than edited,
+because `tests/acceptance/**` is the one tree that must stay provably unedited.

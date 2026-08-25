@@ -1,6 +1,5 @@
 ---
 node: index
-sol-variant: complete
 ---
 
 # Devin session prompts
@@ -51,7 +50,7 @@ Product implementation must use the frozen S1 base. After S1 merges, every featu
 ## Launching
 
 ```bash
-DEVIN=~/.codex/skills/af-devin-controller/scripts/af-devin
+DEVIN=<path to your Devin CLI wrapper>
 REPO=alex-foster-personal/cognition-takehome-alex-foster
 
 # Scaffold after S0 passes its source-level sanity gate.
@@ -68,11 +67,11 @@ done
 $DEVIN create-work "$REPO" "S-integration" 20 "$(cat S-integration.md)"
 ```
 
-Verify the selected Devin organization is `Alex Foster Demo` before creating work. Watch each session, read its messages at decision gates, make the smallest informed unblock, and confirm it resumes. Do not nudge a paused session without reading the request.
+Verify the selected Devin organization is the intended one before creating work. Watch each session, read its messages at decision gates, make the smallest informed unblock, and confirm it resumes. Do not nudge a paused session without reading the request.
 
 ## Review policy
 
-Each Devin node has three frontmatter review steps rendered by `cognition/devin-prompt-flow.html`:
+Each Devin node carries three frontmatter review steps:
 
 1. Self-verification with real command output and comparison to the clean-main baseline recorded by S1.
 2. A node-specific gate such as seam review, oracle replay, access leak check, screenshot review, modal-copy audit, fixture replay, or claim audit.
@@ -86,4 +85,4 @@ The run uses state-of-the-art model and orchestration support. Session and PR la
 
 ## Prompt metadata
 
-Frontmatter is orchestrator and review-UI metadata. `max_acu` is the single stored cap value for each prompt; the launch command passes that value to `create-work`. Every rewritten prompt is marked `sol-variant: complete`.
+Frontmatter is orchestrator and review-UI metadata. `max_acu` is the single stored cap value for each prompt; the launch command passes that value to `create-work`. 

@@ -13,7 +13,6 @@ review:
     criteria: "Capture allowed and restricted /audit states at 1280x720. Hover and actor-filter selection remain legible. Wait 450ms after interaction before capture."
   - name: "Devin Review, fix loop <=2"
     criteria: "Mark the PR ready, run Analyze, and fix P0 and P1 findings. Stop after two fix passes and report anything left."
-sol-variant: complete
 ---
 
 # S2e: audit page

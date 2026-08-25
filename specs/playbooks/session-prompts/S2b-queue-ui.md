@@ -13,7 +13,6 @@ review:
     criteria: "Capture the queue at 1280x720. Hover and selected states remain legible. Wait 450ms after interaction before capture."
   - name: "Devin Review, fix loop <=2"
     criteria: "Mark the PR ready, run Analyze, and fix P0 and P1 findings. Stop after two fix passes and report anything left."
-sol-variant: complete
 ---
 
 # S2b: queue page
@@ -65,7 +64,7 @@ The build is agent-built and orchestrated. Describe it accurately and do not pre
 ### React and scope
 
 - R13. Avoid prop-to-state synchronization in `useEffect`, which fails the React 19 lint rule. Use an allowed render-time adjustment or remove duplicate state.
-- R14. Exclude last-refreshed timestamps, density controls, saved-view persistence, build caveats, and operator-facing grader commentary.
+- R14. Exclude last-refreshed timestamps, density controls, saved-view persistence, build caveats, and operator-facing commentary about the build.
 
 ## STEPS
 

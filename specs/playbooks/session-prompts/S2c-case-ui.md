@@ -13,7 +13,6 @@ review:
     criteria: "Capture the case page at 1280x720. Disabled states use one dimming mechanism and hover remains visible. Wait 450ms after interaction before capture."
   - name: "Devin Review, fix loop <=2"
     criteria: "Mark the PR ready, run Analyze, and fix P0 and P1 findings. Stop after two fix passes and report anything left."
-sol-variant: complete
 ---
 
 # S2c: case page and decision path
@@ -76,7 +75,7 @@ The work is agent-built and orchestrated. Disclose that accurately in the PR.
 
 - R19. Do not synchronize props into local state with `useEffect` under the React 19 lint rules.
 - R20. Use only one dimming mechanism for disabled controls.
-- R21. Exclude fabricated document lists, extra decision-history surfaces, SLA countdowns, build caveats, and grader-facing copy.
+- R21. Exclude fabricated document lists, extra decision-history surfaces, SLA countdowns, build caveats, and meta-commentary about the build.
 
 ## STEPS
 

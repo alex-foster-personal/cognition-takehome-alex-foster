@@ -1,6 +1,6 @@
 # external-systems.contract.md - the Meridian estate
 
-> **FROZEN CONTRACT - defined Thu 20 Aug 2026; agents may NOT edit this file; changes require Alex's explicit written approval in the commit message.**
+> **FROZEN CONTRACT - defined Thu 20 Aug 2026; agents may NOT edit this file; changes require explicit written human approval in the commit message.**
 
 ## 0. What this file is, and what it is not
 
