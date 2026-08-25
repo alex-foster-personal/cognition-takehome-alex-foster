@@ -24,3 +24,53 @@ Every oddity below is deliberately seeded by `seed/seed.ts` (deterministic: `SEE
 | audit_events | 3,968 |
 
 `decisions` and `audit_events` counts moved once early in the build, between the 753/1800 and 761/1808 runs this doc used to quote, purely from a bug fix mid-build (duplicate-DOB pair names were drawn twice instead of once, which perturbed downstream RNG draws). They moved again, deliberately, when the case-page timeline padding pass (row above) was added: `seed/generate.ts` still runs one seeded PRNG with no `Math.random`, so `seed/seed.ts` is fully deterministic - rerunning `npm run db:reset` today reproduces 926/3,968 exactly, every time.
+
+---
+
+## Refunds dataset (`seed/refunds-seed.ts`, declared in `seed/refunds-fixtures.ts`)
+
+Added Tue 25 Aug 2026 for the refunds console reskin. Same discipline as the KYC rows above: one seeded PRNG (`SEED = 20260825`), no `Math.random`, and the composition asserted twice, once by the generator before it inserts anything (`assertComposition`) and once by `seed/verify.ts` reading the numbers back out of SQLite. The second check restates the numbers independently rather than importing them, so a generator that drifts in step with its own assertion still fails.
+
+### The clock is deliberately NOT `BASE_NOW`
+
+The KYC rows are pinned at `BASE_NOW = 2026-08-19T12:00:00Z` because the ids quoted above come from a run against that instant. The refunds console cannot borrow it. Its queues are "today", "approved today" and "breaching SLA", all measured against the server clock at render time, so a dataset pinned to Wed 19 Aug 2026 renders an empty console on every later day.
+
+So this dataset anchors on the seed run, **floored to the hour**. Two `npm run db:reset` runs inside the same hour produce byte-identical rows (verified: the SHA-256 of every row in all three tables matches across consecutive runs). Across an hour boundary the row counts and the state composition are identical and only the timestamps shift. Flooring is also what keeps every generated timestamp in the past at render time, which is what the SLA arithmetic needs. `seedRefunds` refuses outright to run on a machine whose clock reads before `BASE_NOW`.
+
+Two consequences worth knowing before you file a bug: a seed run before roughly 03:00 local clamps the oldest "today" rows up to local midnight, which compresses the SLA spread; and running `seed/verify.ts` on the day AFTER the seed run fails its "dated today" checks, correctly, because the data is a day old.
+
+### Density
+
+| Bucket | Today | Total |
+| ------ | ----: | ----: |
+| `awaiting_checker` | 12 | 12 |
+| `approved` (38 auto-approved at or under $250.00, 28 checker-approved above it) | 66 | 93 |
+| `rejected` | 12 | 15 |
+| **All refunds** | **90** | **120** |
+
+The 30 rows dated before today spread across the previous seven days for history depth (12 auto-approved, 15 checker-approved, 3 rejected).
+
+### Named constructs
+
+| Construct | Ids | Why it is there |
+| --------- | --- | --------------- |
+| Reserved payment, never refunded by the seed | `pay-0001` (490.00 GBP, the newest settlement) | `tests/refunds.test.ts` takes the FIRST payment `listPaymentBalances()` returns with more than four thresholds refundable and raises a dozen refunds against it. Leaving that choice to the generator makes a test suite's headroom a function of an RNG draw, which is how a green suite turns red on an unrelated seed change. |
+| Refunded to exactly nil | `pay-0002` (840.00 EUR, two approved refunds of 420.00) | A refundable balance of exactly zero is the boundary the resolve card and the over-refund guard both have to render and refuse correctly. A dataset where every payment has room left never exercises it. |
+| Partly refunded, balance remaining | `pay-0003` .. `pay-0010` | The resolve card's `Original amount / Refunded to date / Refundable balance` strip is meaningless against payments that have never been refunded. |
+| Partly refunded AND carrying a refund pending approval | `pay-0003`, `pay-0004`, `pay-0005` | The refundable balance EXCLUDES `awaiting_checker` refunds. Without a payment that has both an approved refund and a pending one, the exclusion line on the resolve card is untested copy. |
+| Self-raised cards locked by dual control | 3 of the 12 `awaiting_checker` rows, raised by `supervisor-1` | `supervisor-1` is the identity `app/case/_lib/identity.ts` resolves "supervisor" to, so signing in as a supervisor puts refunds YOU raised in your own approval tray and the segregation-of-duties lockout is visible on the screen rather than only in a test. A seeded control nobody can reach is a control nobody believes. One of them (`pay-0004`) is also a partly-refunded payment, so the lock and the pending-approval exclusion appear on the same card. |
+| Past the 120-minute approval SLA | 3 of the 12 `awaiting_checker` rows | The header strip's breach count and the cards' negative-tone SLA badges need rows that are actually breaching. Breaching rows sit 190 or more minutes behind the seed anchor and the rest inside 45, so the two groups stay on the right side of the line for hours after a seed run. |
+| Unicode, RTL and combining-mark customer names | 20-name pool cycled across the 120 payments, including `陈静`, `محمد الفهد`, `אבנר כהן`, `Nguyễn Thị Hương`, `Παναγιώτης Δημητρίου` | Same hazard as the applicant pool in the first table. A refunds screen tested only against ASCII has not been tested against the customers a real payments estate holds. |
+| Multi-currency | GBP, EUR and USD across payments, with all three represented in the approval tray by construction | Amounts have to be formatted with their own currency code. A GBP-only demo hides every place the code assumed one currency. |
+
+Every note is written the way an ops analyst writes one: short, factual, and carrying the reference the next person needs (`Courier tracking 6308-29 shows the consignment was never collected from the depot.`). Rejections carry a checker's reason in the audit row rather than a bare state change. All five reason codes appear, skewed so duplicate charge leads, as it does in a real refunds queue.
+
+### Row counts (one `npm run db:reset` run)
+
+| Table | Count |
+| ----- | ----- |
+| payments | 120 |
+| refunds | 120 |
+| refund_audit_events | 178 |
+
+Audit rows are one per auto-approved refund (50) and one per `awaiting_checker` refund (12), plus two each for the 43 checker-approved and 15 rejected refunds. Every chain is consistent with its refund's state, which the append-only triggers would enforce anyway and `seed/verify.ts` checks row by row.
