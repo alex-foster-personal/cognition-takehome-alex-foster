@@ -86,7 +86,9 @@ type PaymentRow = typeof payments.$inferSelect;
 type RefundRow = typeof refunds.$inferSelect;
 type RefundAuditRow = typeof refundAuditEvents.$inferSelect;
 
-function toPayment(row: PaymentRow): Payment {
+/** Exported for lib/refunds-views.ts only - the reskin's read models map the
+ * same rows through the same functions so the two modules cannot drift. */
+export function toPayment(row: PaymentRow): Payment {
   return {
     id: row.id,
     customerName: row.customerName,
@@ -97,7 +99,8 @@ function toPayment(row: PaymentRow): Payment {
   };
 }
 
-function toRefund(row: RefundRow): Refund {
+/** Exported for lib/refunds-views.ts, as with toPayment. */
+export function toRefund(row: RefundRow): Refund {
   return {
     id: row.id,
     paymentId: row.paymentId,
@@ -164,7 +167,8 @@ export async function listPaymentBalances(): Promise<PaymentBalance[]> {
     }));
 }
 
-function selectRefundViews(
+/** Exported for lib/refunds-views.ts, as with toPayment. */
+export function selectRefundViews(
   conn: DbConnection,
   where: SQL | undefined,
   limit: number | null,

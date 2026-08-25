@@ -140,3 +140,170 @@ export function formatMoneyMinor(
 ): string {
   return `${MONEY_FORMAT.format(amountMinor / 100)} ${currency}`;
 }
+
+/* ---------------------------------------------------------------------------
+ * Reskin vocabulary (Tue 25 Aug 2026). Everything below is display metadata
+ * and pure derivation for the three-column console: no behaviour, no writes,
+ * and client-safe by construction - this module still imports nothing but
+ * types.
+ * ------------------------------------------------------------------------ */
+
+/** How each reason code posts and reconciles. The GL accounts and buckets are
+ * stable invented values (A7): plausible, consistent, and display-only. */
+export interface RefundReasonDisplay {
+  label: string;
+  gl: string;
+  bucket: string;
+}
+
+export const REFUND_REASON_DISPLAY: Record<
+  RefundReasonCode,
+  RefundReasonDisplay
+> = {
+  DUPLICATE_CHARGE: {
+    label: REFUND_REASON_LABELS.DUPLICATE_CHARGE,
+    gl: "GL 4102-00",
+    bucket: "REF-DUP",
+  },
+  GOODS_NOT_RECEIVED: {
+    label: REFUND_REASON_LABELS.GOODS_NOT_RECEIVED,
+    gl: "GL 4205-00",
+    bucket: "REF-GNR",
+  },
+  GOODS_RETURNED: {
+    label: REFUND_REASON_LABELS.GOODS_RETURNED,
+    gl: "GL 4210-00",
+    bucket: "REF-RTN",
+  },
+  CUSTOMER_REQUEST: {
+    label: REFUND_REASON_LABELS.CUSTOMER_REQUEST,
+    gl: "GL 4610-00",
+    bucket: "REF-CUS",
+  },
+  SERVICE_FAILURE: {
+    label: REFUND_REASON_LABELS.SERVICE_FAILURE,
+    gl: "GL 4405-00",
+    bucket: "REF-SVC",
+  },
+};
+
+/**
+ * The approval SLA window, in minutes. Presentation-only: it drives the SLA
+ * badges and the "Breaching SLA" queue count, never an enforcement branch.
+ */
+export const REFUND_APPROVAL_SLA_MINUTES = 120;
+
+/** Local hour the ledger stops accepting postings; the header counts down to it. */
+export const REFUND_LEDGER_CUTOFF_HOUR = 17;
+
+/**
+ * Whole minutes left on a refund's approval SLA at `now`. Negative once the
+ * SLA has been breached. `now` is injected so callers control the clock.
+ */
+export function slaRemainingMinutes(createdAtIso: string, now: Date): number {
+  const dueMs =
+    new Date(createdAtIso).getTime() + REFUND_APPROVAL_SLA_MINUTES * 60_000;
+  return Math.floor((dueMs - now.getTime()) / 60_000);
+}
+
+/** `41m`, `1h 47m`. Takes the magnitude, so a breach reads `breached 23m ago`. */
+export function formatMinutesSpan(minutes: number): string {
+  const abs = Math.abs(minutes);
+  const hours = Math.floor(abs / 60);
+  const rest = abs % 60;
+  return hours > 0 ? `${hours}h ${rest}m` : `${rest}m`;
+}
+
+/** The left rail's work queues, in render order. Each is a `?queue=` value. */
+export const REFUND_QUEUE_IDS = [
+  "awaiting-mine",
+  "breaching-sla",
+  "raised-by-me",
+  "rejected-today",
+  "approved-today",
+  "all-today",
+] as const;
+
+export type RefundQueueId = (typeof REFUND_QUEUE_IDS)[number];
+
+export const REFUND_QUEUE_LABELS: Record<RefundQueueId, string> = {
+  "awaiting-mine": "Awaiting my approval",
+  "breaching-sla": "Breaching SLA",
+  "raised-by-me": "Raised by me, awaiting",
+  "rejected-today": "Rejected today",
+  "approved-today": "Approved today",
+  "all-today": "All refunds today",
+};
+
+/** Queue counts for one signed-in user; shape of getRefundQueueCounts. */
+export interface RefundQueueCounts {
+  /** `awaiting_checker` NOT raised by this user. */
+  awaitingMine: number;
+  /** `awaiting_checker` older than REFUND_APPROVAL_SLA_MINUTES. */
+  breachingSla: number;
+  /** This user's own `awaiting_checker` items - the locked ones. */
+  raisedByMe: number;
+  rejectedToday: number;
+  /** Includes auto-approved. */
+  approvedToday: number;
+  allToday: number;
+  /** Today's refunds by reason code, zero-filled. */
+  reasonCounts: Record<RefundReasonCode, number>;
+}
+
+/** Everything one approval card states about money; shape of getRefundCardContext. */
+export interface RefundCardContext {
+  refund: Refund;
+  payment: Payment;
+  /** Approved refunds against the payment, excluding this refund. */
+  refundedToDateMinor: number;
+  /** payment - refunded to date - this refund. */
+  balanceAfterMinor: number;
+  /** Rows in the append-only audit trail for this refund. */
+  auditCount: number;
+}
+
+/** The resolve card's numbers; shape of getPaymentRefundContext. */
+export interface PaymentRefundContext {
+  payment: Payment;
+  /** Approved refunds against the payment. */
+  refundedToDateMinor: number;
+  /** Sum of `awaiting_checker` against the payment. */
+  pendingApprovalMinor: number;
+  /** payment - refunded to date - pending. Pending is EXCLUDED on purpose. */
+  refundableMinor: number;
+}
+
+/**
+ * DISPLAY-ONLY approval limits per role (A8): rendered in the header strip
+ * and never enforced anywhere server-side. `null` means the role cannot
+ * approve at all, which IS enforced (lib/refunds.ts checker rank).
+ */
+export const REFUND_DISPLAY_APPROVAL_LIMIT_MINOR: Record<Role, number | null> =
+  {
+    analyst: null,
+    supervisor: 2_500_000,
+    admin: 10_000_000,
+  };
+
+/** Where an above-limit item is said to route. Display-only, same as the limit. */
+export const REFUND_ROUTES_ABOVE_LIMIT_TO = {
+  name: "H. Bergstrom",
+  userId: "supervisor-2",
+  role: "Team lead",
+  limitMinor: 10_000_000,
+} as const;
+
+/** Upstream feeds the rail reports. The lags are synthetic display values. */
+export interface UpstreamFeedDisplay {
+  name: string;
+  purpose: string;
+  lag: string;
+  tone: Tone;
+}
+
+export const REFUND_UPSTREAM_SYSTEMS: readonly UpstreamFeedDisplay[] = [
+  { name: "LEDGERCORE", purpose: "Balances", lag: "0.4s", tone: "positive" },
+  { name: "KEYSTONE", purpose: "Roles and SoD", lag: "0.1s", tone: "positive" },
+  { name: "CONDUIT", purpose: "Refund statuses", lag: "94s", tone: "warning" },
+];
