@@ -88,9 +88,9 @@ export function ScreeningPanel({ result }: { result: ScreeningResult }) {
       {result.status === "not_run" ? (
         <div className="border border-[var(--separator-secondary)] border-l-2 border-l-info-base bg-info-tint p-[var(--space-150)]">
           <p className="notation text-info-text">
-            Screening not run in this environment
+            Screening not run<span data-demo-note=""> in this environment</span>
           </p>
-          <p className="mt-[var(--space-50)] max-w-3xl">
+          <p className="mt-[var(--space-50)] max-w-3xl" data-demo-note="">
             No sanctions, PEP or adverse-media check has been performed against
             this applicant. There is no result to show, no match to adjudicate,
             and nothing will rescreen this party when a watchlist publishes a
@@ -124,7 +124,7 @@ export function ScreeningPanel({ result }: { result: ScreeningResult }) {
                 exists rather than a green tick.
               </p>
             </StubModalTrigger>
-            <span className="text-label text-content-secondary">
+            <span className="text-label text-content-secondary" data-demo-note="">
               Adjudication history would appear here once a screening result
               exists.
             </span>

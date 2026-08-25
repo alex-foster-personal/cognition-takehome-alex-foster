@@ -188,7 +188,8 @@ export default async function CasePage({
             </Link>
           ) : (
             <span className="text-content-secondary">
-              No other case in this environment shares this applicant.
+              No other case<span data-demo-note=""> in this environment</span>{" "}
+              shares this applicant.
             </span>
           )}
         </div>
@@ -381,7 +382,10 @@ export default async function CasePage({
                 </p>
               </StubModalTrigger>
             </div>
-            <p className="mt-[var(--space-100)] text-label text-content-secondary">
+            <p
+              className="mt-[var(--space-100)] text-label text-content-secondary"
+              data-demo-note=""
+            >
               Decide, override and assign are live on this page. Everything
               above routes to the estate and says so.
             </p>

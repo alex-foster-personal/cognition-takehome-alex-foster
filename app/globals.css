@@ -299,3 +299,12 @@
 [data-explainers="off"] [data-demo-note] {
   display: none;
 }
+
+/* Finished-build replacement text: hidden while explainers are on, revealed
+   when they are off (e.g. the footer's integration link label). */
+[data-demo-note-alt] {
+  display: none;
+}
+[data-explainers="off"] [data-demo-note-alt] {
+  display: revert;
+}

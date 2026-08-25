@@ -35,7 +35,8 @@ export function SiteFooter({ notPlumbedCount }: { notPlumbedCount: number }) {
           </span>
           <span>
             <span className="font-semibold text-content-primary">
-              Internal - contains synthetic data only
+              Internal
+              <span data-demo-note=""> - contains synthetic data only</span>
             </span>{" "}
             &middot; &copy; {copyrightYear} Meridian Financial Group &middot;
             audit records retained per policy &middot; Support: #kyc-tooling
@@ -51,9 +52,16 @@ export function SiteFooter({ notPlumbedCount }: { notPlumbedCount: number }) {
           </span>
           <span aria-hidden="true">&middot;</span>
           <FooterLink href="/integration">
-            {notPlumbedCount > 0
-              ? `${notPlumbedCount} systems not plumbed`
-              : "Integration status"}
+            {notPlumbedCount > 0 ? (
+              <>
+                <span data-demo-note="">
+                  {`${notPlumbedCount} systems not plumbed`}
+                </span>
+                <span data-demo-note-alt="">Integration status</span>
+              </>
+            ) : (
+              "Integration status"
+            )}
           </FooterLink>
           <span aria-hidden="true">&middot;</span>
           <FooterLink href="/access">Access</FooterLink>

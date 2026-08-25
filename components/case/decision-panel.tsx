@@ -157,7 +157,10 @@ export function DecisionPanel({
             outcome, not as a standing banner.
           */}
           {selectedAction === "escalate" ? (
-            <div className="border border-[var(--separator-secondary)] border-l-2 border-l-info-base bg-info-tint px-[var(--space-100)] py-[var(--space-75)]">
+            <div
+              className="border border-[var(--separator-secondary)] border-l-2 border-l-info-base bg-info-tint px-[var(--space-100)] py-[var(--space-75)]"
+              data-demo-note=""
+            >
               <p className="notation text-info-text">
                 Not plumbed in this environment
               </p>
@@ -188,8 +191,10 @@ export function DecisionPanel({
               className="border border-[var(--separator-secondary)] bg-surface-primary p-[var(--space-100)] text-body"
             />
             <span className="text-content-secondary">
-              Written verbatim to the audit trail. Submit stays disabled until
-              it is non-empty.
+              Written verbatim to the audit trail.{" "}
+              <span data-demo-note="">
+                Submit stays disabled until it is non-empty.
+              </span>
             </span>
           </label>
 
