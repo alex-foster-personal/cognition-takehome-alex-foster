@@ -1,5 +1,5 @@
 {
-  "generated": "2026-08-25T00:09:29.172Z",
+  "generated": "2026-08-25T00:12:16.897Z",
   "note": "Allowances only ever shrink (floors only ever rise). See ops/quality/README.md.",
   "metrics": {
     "eslint.total": 0,
@@ -19,6 +19,6 @@
     "file_size.max_ts": 1350,
     "file_size.over_limit_ts": 3,
     "duplication.percent": 0,
-    "tests.count": 66
+    "tests.count": 71
   }
 }

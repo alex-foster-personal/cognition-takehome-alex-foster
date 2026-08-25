@@ -1,5 +1,11 @@
 # Adversarial review, round 1 - what makes this read as a demo
 
+> These two documents are the design inputs the build was specified from, not a record of
+> this repository's own test runs. The rounds below were run against the reference build
+> that produced the frozen contracts in `contracts/`, which is why the oracle counts here
+> (18/18, 23/23) differ from this repository's acceptance suite (14 tests over 4 files).
+> `playbooks/session-prompts/*.md` cite them as required reading for the agent sessions.
+
 Stance: an engineer at the client who uses internal tools every day and has shipped a few, reading this build as one app inside that estate. Reviewed Thu 20 Aug 2026 against `main` as it stood that day.
 
 Method: read `README.md`, `contracts/CONTRACT.md`, `contracts/types.ts`, `app/**`, `components/**`, `lib/**`, `seed/ODDITIES.md`, and screenshots of the rendered screens; then walked the three screens as a daily user would and wrote down every place the app stops behaving like software someone lives in.

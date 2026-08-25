@@ -17,9 +17,11 @@ import {
   compare,
   eslintBucket,
   HARD_ZERO,
+  loadBaseline,
   LOWER_IS_WORSE,
   main,
   REPORT_ONLY,
+  loosened,
   writeBaseline,
   type Metric,
 } from "../scripts/quality-gate";
@@ -186,5 +188,65 @@ describe("baseline update guard", () => {
 
   it("rejects unknown evaluator names instead of running an empty subset", () => {
     expect(() => main(["--only", "nonsense"])).toThrow(/unknown evaluator/);
+  });
+});
+
+describe("the baseline cannot be loosened by running --update-baseline", () => {
+  // The advertised property of the whole tool ("allowances only ever shrink")
+  // was the one property with no test: writeBaseline recorded whatever it
+  // measured, so anyone re-running it after a regression banked the worse
+  // number as the new normal, silently.
+  const baselineWith = (values: Record<string, number>, dir: string) => {
+    const target = path.join(dir, "baseline.json");
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(
+      target,
+      JSON.stringify({ generated: "", note: "", metrics: values }) + "\n",
+    );
+    return target;
+  };
+
+  it("refuses when a ceiling metric got worse", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ratchet-"));
+    const target = baselineWith({ "eslint.total": 5 }, dir);
+    expect(() => writeBaseline([m("eslint.total", 9)], target)).toThrow(
+      /refusing to loosen/,
+    );
+    // and the file on disk is untouched
+    expect(loadBaseline(target)["eslint.total"]).toBe(5);
+  });
+
+  it("refuses when a floor metric dropped", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ratchet-"));
+    const target = baselineWith({ "tests.count": 66 }, dir);
+    expect(() => writeBaseline([m("tests.count", 61)], target)).toThrow(
+      /refusing to loosen/,
+    );
+  });
+
+  it("records improvements and unchanged values", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ratchet-"));
+    const target = baselineWith({ "eslint.total": 5, "tests.count": 66 }, dir);
+    writeBaseline([m("eslint.total", 2), m("tests.count", 70)], target);
+    const written = loadBaseline(target);
+    expect(written["eslint.total"]).toBe(2);
+    expect(written["tests.count"]).toBe(70);
+  });
+
+  it("writes anyway when the regression is declared explicitly", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ratchet-"));
+    const target = baselineWith({ "eslint.total": 5 }, dir);
+    writeBaseline([m("eslint.total", 9)], target, true);
+    expect(loadBaseline(target)["eslint.total"]).toBe(9);
+  });
+
+  it("names every loosened metric rather than only the first", () => {
+    const worse = loosened(
+      [m("eslint.total", 9), m("tests.count", 10), m("file_size.max_ts", 1)],
+      { "eslint.total": 5, "tests.count": 66, "file_size.max_ts": 900 },
+    );
+    expect(worse).toHaveLength(2);
+    expect(worse.join(" ")).toMatch(/eslint.total/);
+    expect(worse.join(" ")).toMatch(/tests.count/);
   });
 });

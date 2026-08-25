@@ -759,10 +759,48 @@ function markdownReport(
   return lines.join("\n") + "\n";
 }
 
+/**
+ * Every metric whose new value is WORSE than the one already recorded.
+ * The file claims allowances only ever shrink; without this the claim was
+ * decoration, because --update-baseline wrote whatever it measured and a
+ * regression could be banked as the new normal by anyone who ran it.
+ */
+export function loosened(
+  metrics: Metric[],
+  baseline: Record<string, number>,
+): string[] {
+  const worse: string[] = [];
+  for (const m of metrics) {
+    if (REPORT_ONLY.has(m.key)) continue;
+    const previous = baseline[m.key];
+    if (previous === undefined) continue;
+    const isWorse = LOWER_IS_WORSE.has(m.key)
+      ? m.value < previous
+      : m.value > previous;
+    if (isWorse) {
+      worse.push(`${m.key}: ${previous} -> ${m.value} ${m.unit}`);
+    }
+  }
+  return worse;
+}
+
 export function writeBaseline(
   metrics: Metric[],
   baselinePath: string = BASELINE,
+  allowRegression = false,
 ): void {
+  const worse = loosened(metrics, loadBaseline(baselinePath));
+  if (worse.length > 0 && !allowRegression) {
+    throw new Error(
+      `refusing to loosen ${worse.length} allowance(s):\n  ${worse.join("\n  ")}\n` +
+        "Fix the regression, or pass --allow-regression if the floor genuinely has to move.",
+    );
+  }
+  if (worse.length > 0) {
+    for (const line of worse) {
+      console.log(`[quality] LOOSENED (--allow-regression)  ${line}`);
+    }
+  }
   fs.mkdirSync(path.dirname(baselinePath), { recursive: true });
   const recorded: Record<string, number> = {};
   // REPORT_ONLY metrics are deliberately absent: this file is a list of
@@ -808,6 +846,7 @@ export function main(argv: string[]): number {
       report: { type: "string" },
       json: { type: "string" },
       list: { type: "boolean", default: false },
+      "allow-regression": { type: "boolean", default: false },
     },
   });
 
@@ -858,7 +897,7 @@ export function main(argv: string[]): number {
   }
 
   if (values["update-baseline"]) {
-    writeBaseline(metrics);
+    writeBaseline(metrics, BASELINE, values["allow-regression"]);
     return 0;
   }
 

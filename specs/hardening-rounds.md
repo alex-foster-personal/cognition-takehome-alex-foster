@@ -1,5 +1,11 @@
 # Hardening rounds - experiment log
 
+> These two documents are the design inputs the build was specified from, not a record of
+> this repository's own test runs. The rounds below were run against the reference build
+> that produced the frozen contracts in `contracts/`, which is why the oracle counts here
+> (18/18, 23/23) differ from this repository's acceptance suite (14 tests over 4 files).
+> `playbooks/session-prompts/*.md` cite them as required reading for the agent sessions.
+
 Per the numbered-rounds convention: each round records what changed, before/after on the same scorer, findings, next target. Rounds continue across sessions; stamp "round N" in commits. Started Thu 20 Aug 2026, targeting adversarial hardening and environment mimicry.
 
 ## Scoring (fixed)

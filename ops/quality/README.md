@@ -77,3 +77,20 @@ The ratchet logic itself (comparison directions, the three metric classes, bucke
 > ### Quality ratchet
 >
 > `npm run quality` (or `just quality`) scores the tree with eslint, tsc, dependency-cruiser, knip, jscpd and vitest, then compares every number against `ops/quality/baseline.json`. It is a ratchet, not a standard: nothing has to be clean, nothing is allowed to get worse. Architecture boundaries (frozen `contracts/`, acceptance-suite isolation, `lib/` never importing UI, components never touching the database driver) are hard-gated at zero; the test count is a floor that only rises; everything else carries a recorded allowance that only shrinks. When a run prints `RATCHET AVAILABLE`, bank it with `npm run quality:baseline`. Details in `ops/quality/README.md`.
+
+## Two honest notes about the metric set
+
+`eslint.complexity` and `eslint.coupling` read 0 today and structurally cannot read anything
+else. They bucket rules (`complexity`, `max-depth`, `import/no-cycle` and friends) that
+`eslint.config.mjs` does not enable, and that file is frozen by `contracts/ui.contract.md`
+section 1. The buckets stay because they cost nothing and would start reporting the moment
+those rules are switched on, but do not read a zero there as evidence of low complexity.
+What actually covers that ground today is `frontend.import_cycles` (dependency-cruiser),
+`file_size.*`, and `duplication.percent`.
+
+`--update-baseline` refuses to record a value worse than the one already in the file. That
+is the whole point of a ratchet, and it was missing from the first version of this tool:
+the writer recorded whatever it measured, so anyone who ran it after a regression banked
+the looser number as the new normal without noticing. Moving a floor the wrong way now
+takes `--allow-regression`, which says so loudly in the output. `tests/quality-gate.test.ts`
+covers both directions.
