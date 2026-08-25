@@ -33,6 +33,7 @@ import {
   users,
 } from "@/db/schema";
 import type { DbConnection } from "@/lib/db";
+import { canSupersede } from "@/lib/role-policy";
 
 export interface UserRecord {
   id: string;
@@ -55,7 +56,6 @@ export interface AuditFilters {
 }
 
 /** Role rank for the maker-checker rule (contracts/CONTRACT.md criteria 2, 3, 7). */
-const ROLE_RANK: Record<Role, number> = { analyst: 1, supervisor: 2, admin: 3 };
 
 export const ACTION_TO_STATUS: Record<DecisionAction, CaseStatus> = {
   approve: "approved",
@@ -547,11 +547,10 @@ export function createSqliteBackend(conn: DbConnection): KycBackend {
       const latest = latestDecisionRow(conn, input.caseId);
       // Role-rank policy belongs to the caller of the data seam; the backend
       // IS that caller for the oracle, so it enforces it here rather than
-      // inventing a role-shaped WriteErrorCode inside lib/data.ts.
-      if (
-        latest &&
-        ROLE_RANK[input.actingRole] < ROLE_RANK[latest.decidedByRole]
-      ) {
+      // inventing a role-shaped WriteErrorCode inside lib/data.ts. It calls
+      // the SAME predicate app/actions.ts calls - see lib/role-policy.ts for
+      // why that matters.
+      if (latest && !canSupersede(input.actingRole, latest.decidedByRole)) {
         throw new Error(
           `${input.actingRole} cannot override a decision made by a ${latest.decidedByRole}.`,
         );

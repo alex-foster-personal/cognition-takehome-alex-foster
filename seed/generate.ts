@@ -1151,6 +1151,21 @@ function applyAcceptanceAnchors(data: SeedData): void {
     list.push(decision);
     decisionsByCase.set(decision.caseId, list);
   }
+  // Chronological, so `list[list.length - 1]` is always the STANDING decision.
+  // data.decisions is in generation order, and the organic-supersede pass
+  // appends the EARLIER decision, so those cases arrive here as
+  // [final, prior]. The anchor predicates below read the latest decision by
+  // position; without this sort `case-supervisor-decided` could be claimed by
+  // an admin-decided case whose prior decider happened to be a supervisor, and
+  // criterion 2 would then test admin-versus-analyst instead of the
+  // supervisor-versus-analyst boundary it names.
+  for (const list of decisionsByCase.values()) {
+    list.sort((a, b) =>
+      a.createdAt === b.createdAt
+        ? a.id.localeCompare(b.id)
+        : a.createdAt.localeCompare(b.createdAt),
+    );
+  }
   const auditByCase = new Map<string, AuditSeedRow[]>();
   for (const event of data.auditEvents) {
     const list = auditByCase.get(event.caseId) ?? [];

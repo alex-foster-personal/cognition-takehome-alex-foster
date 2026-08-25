@@ -1,8 +1,8 @@
 # Adversarial review, round 1 - what makes this read as a demo
 
-Reviewer stance: VP of Engineering at the client. Uses internal tools every day, has shipped a few, and is deciding whether an agent-built substrate can carry 13 of them. Reviewed Thu 20 Aug 2026 against `main` at the iter3 screenshots.
+Stance: an engineer at the client who uses internal tools every day and has shipped a few, reading this build as one app inside that estate. Reviewed Thu 20 Aug 2026 against `main` as it stood that day.
 
-Method: read `README.md`, `contracts/CONTRACT.md`, `contracts/types.ts`, `app/**`, `components/**`, `lib/**`, `seed/ODDITIES.md`, and the four `docs/ui/iter3-*.png` screenshots; then walked the three screens as a daily user would and wrote down every place the app stops behaving like software someone lives in.
+Method: read `README.md`, `contracts/CONTRACT.md`, `contracts/types.ts`, `app/**`, `components/**`, `lib/**`, `seed/ODDITIES.md`, and screenshots of the rendered screens; then walked the three screens as a daily user would and wrote down every place the app stops behaving like software someone lives in.
 
 ---
 
@@ -16,18 +16,13 @@ The second axis is chrome honesty. The header puts the string `DEMO: ROLE SWITCH
 
 The third axis is that **the audit log describes a world the UI does not show.** Seeded decision reasons say things like "Sanctions hit cleared by the financial crime team" and "Documents verified against source of funds", and the audit page renders `ASSIGNED assigned to analyst-3` rows. There is no sanctions panel, no document list, and no way to assign a case. A reviewer who reads the audit log for ten seconds finds three systems referenced that do not exist on screen. Every one of those is a natural home for a NOT-PLUMBED modal, which converts the gap from an oversight into a deliberate integration boundary.
 
-Scores, separated because they diverge and the divergence is the whole point:
-
-| Axis | Score | Reasoning |
-|---|---|---|
-| Credible as a bank internal tool | 6 / 10 | Right density, right language, no estate, no user identity object, no environment marking, references systems it does not show. |
-| Credible as the artifact of a build-vs-buy argument | 8 / 10 | Contract freeze, oracle suite, adversarial seed and honest cut list are all doing real work that a polished CRUD app would not do. |
+The two readings diverge, and the divergence is the whole point. As a bank internal tool: right density, right language, no estate, no user identity object, no environment marking, references systems it does not show. As the artifact of a build-vs-buy argument: contract freeze, oracle suite, adversarial seed and honest cut list are all doing real work that a polished CRUD app would not do.
 
 ### The strategic point that should govern every verdict below
 
-The brief punishes gold-plating explicitly: "spending far more time than recommended (~2 hours) on the prototype makes it a less plausible proof of concept". Marginal credibility per hour spent on **KYC features** is now falling fast; the app is already past the point where more queue polish helps the argument.
+Gold-plating is the failure mode to avoid here. Further time on **KYC features** has hit diminishing returns; the app is already past the point where more queue polish adds anything.
 
-Marginal credibility per hour spent on **shell and modals** is still high, and for a reason that is not aesthetic. A "not built for this demo" modal is a written statement of scope discipline. A "not plumbed into internal systems" modal is a written statement of where the trust boundary sits. Both are the argument, rendered. That is why the shell is the one place where a build-now verdict survives the anti-overbuild test, and why almost everything else below lands on stub or skip.
+Time spent on **shell and modals** still pays, and for a reason that is not aesthetic. A "not built for this demo" modal is a written statement of scope discipline. A "not plumbed into internal systems" modal is a written statement of where the trust boundary sits. Both are the argument, rendered. That is why the shell is the one place where a build-now verdict survives the anti-overbuild test, and why almost everything else below lands on stub or skip.
 
 Second governing rule, and it costs verdicts below: **the frozen contract is load-bearing evidence.** `contracts/CONTRACT.md` has already been widened once (the `actorUserId` filter added Wed 19 Aug, annotated in the file). Widening it a second and third time to add a date filter, a document entity and a pagination surface would quietly retire the repo's strongest claim. Several otherwise-sensible features are skipped below purely on that basis, and the skip is itself the more sophisticated answer.
 
@@ -55,7 +50,7 @@ Implementation note: there is no dialog primitive in `components/` today. One ac
 
 ### 2.1 Sidebar: the app estate
 
-Persistent left sidebar, collapsible groups, exactly **13 entries** so the count matches the brief (3 apps on the current platform plus the 10 more they plan). The count matching is deliberate and worth stating in the Loom.
+Persistent left sidebar, collapsible groups, exactly **13 entries** so the count matches the brief (3 apps on the current platform plus the 10 more they plan). The count matching is deliberate.
 
 ```
 RISK & COMPLIANCE
@@ -125,7 +120,7 @@ Verdict key: **build** = build now. **stub(NB)** = non-functioning control openi
 | 5 | Footer text is factually stale: "in-memory decisions" is no longer true (decisions persist to SQLite via `lib/backend-sqlite.ts`), and "fixture data" understates a 1,200-row deterministic seed | `app/layout.tsx` | **build** | An honesty artifact that is currently dishonest is worse than no footer. A reviewer who checks one claim and finds it stale discounts the rest. |
 | 6 | No classification marking, retention line, or support contact in the footer | Footer | **build** (merge with 5) | `INTERNAL - CONFIDENTIAL / Meridian Financial / audit events retained per policy / #kyc-tooling` is one line and instantly genre-correct. |
 | 7 | No sign-out | Bauble menu | **stub(NB)** | SSO is an existing named cut. The modal restates it and links to `docs/DECISIONS.md`. |
-| 8 | No session timeout notice | Global | **skip** | Adversarial call: an idle-timeout warning is correct for the genre and actively harmful in a demo, because it can fire mid-Loom. Name it in the sign-out modal copy instead of building a control that sabotages the recording. |
+| 8 | No session timeout notice | Global | **skip** | Adversarial call: an idle-timeout warning is correct for the genre and actively harmful in a demo, because it can fire mid-walkthrough. Name it in the sign-out modal copy instead of building a control that sabotages the recording. |
 | 9 | No notifications bell | Top bar | **stub(NP)** | Escalations and SLA breaches would push here. Build the bell with **no unread count** - a fabricated badge count is exactly the theatre this review exists to prevent. Opens a NOT-PLUMBED modal naming the notification service. |
 | 10 | No help or documentation entry point | Bauble menu | **build** | Points at the repo's own docs. Small, real, and it puts the frozen contract one click from the reviewer. |
 | 11 | No keyboard shortcuts and no shortcut hint | Global | **skip** | A `?` modal listing shortcuts that mostly do not work is worse than silence, and three real shortcuts is a half-feature a power user immediately outgrows. Defer wholesale to round 4 or drop. |
@@ -141,10 +136,10 @@ Verdict key: **build** = build now. **stub(NB)** = non-functioning control openi
 |---|---|---|---|---|
 | 17 | No column sorting | Queue grid header | **build** | The single most-used control in any review queue. Its absence is the queue's loudest tell. One `searchParams` pair plus an `orderBy`; does not touch the contract. |
 | 18 | The `466 past SLA` figure is a dead number with nowhere to click | Queue header | **build** | A prominent stat that is not a filter is a dashboard tile pasted onto a work tool. Fix it as part of finding 19. |
-| 19 | No saved views or quick presets; a daily user lives in "my open high-risk cases" | Above the filter panel | **build** | One row of four preset links (`My queue`, `Past SLA`, `High risk`, `Unassigned`), each writing existing URL params. Absorbs finding 18, needs no new state, and is the highest credibility-per-line item in the whole review. |
+| 19 | No saved views or quick presets; a daily user lives in "my open high-risk cases" | Above the filter panel | **build** | One row of four preset links (`My queue`, `Past SLA`, `High risk`, `Unassigned`), each writing existing URL params. Absorbs finding 18, needs no new state, and is the highest value-per-line item in the whole review. |
 | 20 | 1,200 rows render as 1,200 DOM nodes; no pagination, no page-size control, no virtualization | Queue grid | **build, optional sixth** | Knowingly over the five-item cap, hence last. Constraint that matters: acceptance criterion 6 forbids a silent top-N, so paginate **in the page component** over the full `listCases` result with a visible `showing 1-100 of 1,200`. Do not widen the contract's `listCases` signature. |
 | 21 | No bulk actions or multi-select | Above the grid | **stub(NB)** | A single `Bulk actions` button opening a modal. Explicitly **not** a checkbox column: half-live checkboxes that select rows and then refuse to act on them are more irritating than no checkboxes. |
-| 22 | No CSV export | Above the grid | **stub(NP)** | Highest-value stub on this page. Export from a KYC tool is a DLP-controlled egress, and the README's DLP row already argues exactly this. The modal names the control (approval, watermarking, egress logging) and turns a missing button into a security position. |
+| 22 | No CSV export | Above the grid | **stub(NP)** | Highest-value stub on this page. Export from a KYC tool is a DLP-controlled egress. The modal names the control (approval, watermarking, egress logging) and turns a missing button into a security position. |
 | 23 | No last-refreshed timestamp or manual refresh | Queue header | **skip** | Defer to round 4. Real, but low signal next to sort and presets. |
 | 24 | No density toggle | Global | **skip** | Salt treats density as a first-class axis, which makes this tempting. It is still gold-plating. |
 
@@ -169,7 +164,7 @@ Verdict key: **build** = build now. **stub(NB)** = non-functioning control openi
 | 34 | No date-range filter | Audit filters | **skip** | Correct for the genre and still a skip. `listAuditEvents`'s filter surface is contract-frozen and has already been widened once; widening it again for a demo convenience spends the freeze, which is the repo's central evidential claim. Say this out loud rather than quietly adding the filter. |
 | 35 | No audit export | Audit header | **stub(NP)** | Auditors export by definition. Same DLP framing as finding 22, same modal. |
 | 36 | 1,809 events render unpaginated | Audit grid | **build, with 20** | Same treatment, same constraint. |
-| 37 | No tamper-evidence surface | Audit header | **stub(NB)** | Strong and cheap. A `Verify integrity` button whose modal explains what the SQLite trigger does guarantee and what a hash chain would add converts a known, already-admitted weakness into a stated design position. The README already makes this argument in prose; putting it on the screen where an auditor would look for it is worth far more. |
+| 37 | No tamper-evidence surface | Audit header | **stub(NB)** | Strong and cheap. A `Verify integrity` button whose modal explains what the SQLite trigger does guarantee and what a hash chain would add converts a known, already-admitted weakness into a stated design position. Putting it on the screen where an auditor would look for it is worth far more than leaving it in prose. |
 | 38 | No event-type filter | Audit filters | **skip** | Two event types exist in practice. Not worth a control. |
 
 ### 3.5 Contract and type hygiene
@@ -180,14 +175,14 @@ Verdict key: **build** = build now. **stub(NB)** = non-functioning control openi
 
 ---
 
-## 4. Top 10, ranked by credibility gained per hour
+## 4. Top 10, ranked by build priority
 
 | Rank | Finding | Verdict | Why it ranks here |
 |---|---|---|---|
 | 1 | App-estate sidebar, 13 entries with status chips (#1) | build | Kills the loudest demo tell and renders the 13-app argument, including the migration order, without a document. |
 | 2 | Sanctions / PEP screening panel (#26) | stub(NP) -> real in R3 | Closes the widest gap between what the audit log claims and what the UI shows; round 3 flips the same component live. |
 | 3 | User bauble with integration status (#2, #4) | build | Turns "stubbed identity" from an apology into a documented boundary, and gives every NOT-PLUMBED modal somewhere to point. |
-| 4 | Queue quick views, absorbing the dead SLA number (#19, #18) | build | Highest credibility per line in the review. Four links, existing URL params, no new state. |
+| 4 | Queue quick views, absorbing the dead SLA number (#19, #18) | build | Highest value per line in the review. Four links, existing URL params, no new state. |
 | 5 | Case assignment control (#27) | build | Removes a contradiction the audit page puts on screen, and the contract already anticipates it. |
 | 6 | Column sort (#17) | build | The control a queue user reaches for first. |
 | 7 | Applicant context strip and legacy-reason marker (#28) | build | Makes `seed/ODDITIES.md` visible and fixes a live blank-paragraph defect on 30 cases. |
