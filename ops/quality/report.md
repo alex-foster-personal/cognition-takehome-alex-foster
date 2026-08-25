@@ -1,6 +1,6 @@
 # Code quality report
 
-Generated 2026-08-25T13:10:09.400Z by `npm run quality`.
+Generated 2026-08-25T13:59:44.971Z by `npm run quality`.
 
 Every number is compared against `ops/quality/baseline.json`. Only a worse
 number fails the build; a better number is a ratchet you can bank with
@@ -25,7 +25,7 @@ number fails the build; a better number is a ratchet you can bank with
 | `file_size.max_ts` | 1350 | 1350 | held | lines | seed/generate.ts |
 | `file_size.over_limit_ts` | 3 | 3 | held | files > 600 lines |  |
 | `duplication.percent` | 0 | 0 | held | % duplicated lines | 0 clones |
-| `tests.count` | 100 | 100 (floor) | held | vitest tests (floor: lower is worse) | 100 passed |
+| `tests.count` | 108 | 100 (floor) | RATCHET | vitest tests (floor: lower is worse) | 108 passed |
 | `hotspots.max_score` | 5400 | n/a | report only | churn x lines (90 days) | seed/generate.ts (4 commits x 1350 lines) |
 
 ## Change hotspots (last 90 days)
@@ -39,11 +39,11 @@ a big file nobody edits is not urgent. Report only, never gated.
 | `app/case/[id]/page.tsx` | 9 | 450 | 4050 |
 | `tests/screening.test.ts` | 7 | 450 | 3150 |
 | `lib/backend-sqlite.ts` | 5 | 601 | 3005 |
+| `lib/data.ts` | 8 | 283 | 2264 |
 | `components/case/decision-panel.tsx` | 9 | 246 | 2214 |
 | `app/queue/page.tsx` | 9 | 245 | 2205 |
-| `lib/data.ts` | 7 | 283 | 1981 |
 | `scripts/quality-gate.ts` | 2 | 933 | 1866 |
+| `seed/verify.ts` | 3 | 571 | 1713 |
+| `components/shell/sidebar.tsx` | 7 | 211 | 1477 |
+| `components/shell/nav-data.ts` | 6 | 238 | 1428 |
 | `components/shell/user-menu.tsx` | 6 | 213 | 1278 |
-| `components/shell/sidebar.tsx` | 6 | 211 | 1266 |
-| `components/shell/nav-data.ts` | 5 | 238 | 1190 |
-| `components/queue/queue-table.tsx` | 4 | 290 | 1160 |
