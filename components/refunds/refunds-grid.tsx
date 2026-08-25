@@ -32,12 +32,22 @@ const AUTO_APPROVED_NOTE =
 
 function buildColumns(
   linkSuffix: string,
+  hideCounterparty: boolean,
 ): readonly DataGridColumn<RefundView>[] {
+  const counterparty: DataGridColumn<RefundView> = {
+    key: "counterparty",
+    header: "Counterparty",
+    render: (row) => (
+      <span title={`${row.payment.id} / ${row.payment.method}`}>
+        {row.payment.customerName}
+      </span>
+    ),
+  };
   return [
     {
       key: "id",
       header: "Refund",
-      width: "140px",
+      width: hideCounterparty ? undefined : "140px",
       render: (row) => (
         <Link
           className="font-mono text-content-accent"
@@ -47,15 +57,7 @@ function buildColumns(
         </Link>
       ),
     },
-    {
-      key: "counterparty",
-      header: "Counterparty",
-      render: (row) => (
-        <span title={`${row.payment.id} / ${row.payment.method}`}>
-          {row.payment.customerName}
-        </span>
-      ),
-    },
+    ...(hideCounterparty ? [] : [counterparty]),
     {
       key: "reason",
       header: "Reason",
@@ -139,9 +141,19 @@ export interface RefundsGridProps {
   rows: readonly RefundView[];
   /** Query/hash suffix for each row's detail link, e.g. "?queue=awaiting-mine". Empty string for none. */
   linkSuffix?: string;
+  /**
+   * The detail page's per-payment grid sets this: every row there shares one
+   * counterparty already named by the section header, and the narrower panel
+   * cannot spare the column.
+   */
+  hideCounterparty?: boolean;
 }
 
-export function RefundsGrid({ rows, linkSuffix = "" }: RefundsGridProps) {
+export function RefundsGrid({
+  rows,
+  linkSuffix = "",
+  hideCounterparty = false,
+}: RefundsGridProps) {
   const rejected = rows.filter((row) => row.refund.state === "rejected").length;
   const awaiting = rows.filter(
     (row) => row.refund.state === "awaiting_checker",
@@ -150,7 +162,7 @@ export function RefundsGrid({ rows, linkSuffix = "" }: RefundsGridProps) {
   return (
     <div>
       <DataGrid
-        columns={buildColumns(linkSuffix)}
+        columns={buildColumns(linkSuffix, hideCounterparty)}
         rows={rows}
         rowKey={(row) => row.refund.id}
         rowTone={(row) =>

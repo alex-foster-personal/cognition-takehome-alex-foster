@@ -324,7 +324,11 @@ export default async function RefundDetailPage({
         <p className="label-text border-t border-t-[var(--separator-tertiary)] px-[var(--space-150)] py-[var(--space-100)]">
           Every refund raised against this payment
         </p>
-        <RefundsGrid rows={paymentRefunds} linkSuffix={linkSuffix} />
+        <RefundsGrid
+          rows={paymentRefunds}
+          linkSuffix={linkSuffix}
+          hideCounterparty
+        />
       </section>
     </div>
   );
