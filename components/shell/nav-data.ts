@@ -14,8 +14,8 @@ export type NavStatus = "live" | "planned" | "power-apps" | "power-apps-pilot";
 export const NAV_STATUS_LABEL: Record<NavStatus, string> = {
   live: "LIVE",
   planned: "PLANNED",
-  "power-apps": "POWER APPS",
-  "power-apps-pilot": "POWER APPS PILOT",
+  "power-apps": "PA",
+  "power-apps-pilot": "WIP",
 };
 
 export interface NavEntry {
