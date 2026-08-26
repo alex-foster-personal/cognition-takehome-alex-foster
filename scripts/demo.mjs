@@ -9,11 +9,11 @@ import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, openSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
+import { fileURLToPath } from "node:url";
 
-const ROOT = path.resolve(
-  path.dirname(new URL(import.meta.url).pathname),
-  "..",
-);
+// fileURLToPath, not URL.pathname: the pathname form keeps its leading slash
+// on Windows ("/C:/...") and resolves to a doubled-drive path.
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const URL_TO_OPEN = "http://localhost:3000/queue";
 const POLL_URL = "http://localhost:3000/queue";
 const POLL_TIMEOUT_MS = 120_000;
