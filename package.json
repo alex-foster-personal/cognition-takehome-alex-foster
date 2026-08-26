@@ -22,7 +22,8 @@
     "db:reset": "npm run db:push && npm run db:seed",
     "sync": "tsx lib/sync/cli.ts run",
     "sync:status": "tsx lib/sync/cli.ts status",
-    "mock:estate": "tsx mocks/estate-api/server.ts"
+    "mock:estate": "tsx mocks/estate-api/server.ts",
+    "demo": "node scripts/demo.mjs"
   },
   "dependencies": {
     "better-sqlite3": "^12.11.1",

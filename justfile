@@ -13,6 +13,11 @@
 default:
     @just --list
 
+# One-command demo: seed if needed, start the server in the background, open
+# the queue in your browser. Works on macOS, Linux and Windows.
+demo:
+    npm run demo
+
 # Next development server on http://localhost:3000.
 dev:
     npm run dev

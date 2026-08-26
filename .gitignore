@@ -42,3 +42,7 @@ next-env.d.ts
 
 # local databases (dev + acceptance oracle copies)
 data/*.db*
+
+# npm run demo runtime artifacts
+demo-server.log
+.demo.pid
